@@ -1,0 +1,10 @@
+#!/usr/bin/with-contenv sh
+# PISTIL's background loop (bin/worker.php). Once a minute it sends the
+# dashboard entities to Home Assistant when they're due, and works out any
+# lights-on or lights-off climate period that has finished. Each pass is a
+# fresh PHP run, so nothing builds up in memory over months of running.
+sleep 30
+while true; do
+    /usr/local/bin/php /opt/pistil/bin/worker.php
+    sleep 60
+done

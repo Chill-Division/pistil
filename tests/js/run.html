@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+    <meta charset="utf-8">
+    <title>PISTIL JavaScript tests</title>
+</head>
+<body>
+    <!-- tests/run_js.sh opens this in a headless browser and reads the result -->
+    <pre id="out">The tests didn't run.</pre>
+    <script src="harness.js"></script>
+    <script src="../../pistil/rootfs/opt/pistil/public/js/pistil.js"></script>
+    <script src="../../pistil/rootfs/opt/pistil/public/js/photos.js"></script>
+    <script src="test_sums.js"></script>
+    <script src="test_exif.js"></script>
+    <script>Harness.finish();</script>
+</body>
+</html>

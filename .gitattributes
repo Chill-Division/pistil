@@ -1,0 +1,6 @@
+# Scripts that run in the app's Linux container need Unix line ends, even
+# if someone edits them on Windows
+* text=auto eol=lf
+*.png binary
+*.woff2 binary
+*.jpg binary

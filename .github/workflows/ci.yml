@@ -1,0 +1,101 @@
+# PISTIL's tests, on every pull request, every push to main, and once a week.
+#
+# - The PHP tests on every PHP from 8.1 (dev PCs) to 8.5, so a newer PHP's
+#   deprecations show up here first (the tests fail on any PHP warning).
+# - The real app image, built on two of Home Assistant's base images (an
+#   older Alpine and the latest) for both x86 and ARM (Raspberry Pi, Home
+#   Assistant Green). Each image checks its nginx and PHP-FPM settings, runs
+#   the PHP tests inside itself, and is started the way Home Assistant starts
+#   it: as a new install, and as an upgrade from every release's database.
+# - The JavaScript tests in Chrome, and the shell scripts with shellcheck.
+#
+# The weekly run catches Home Assistant moving its base image, or Alpine
+# changing PHP, before it reaches anyone's Home Assistant.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 17 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.1", "8.2", "8.3", "8.4", "8.5"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Run the PHP tests
+        run: docker run --rm -v "$PWD:/repo" -w /repo "php:${{ matrix.php }}-cli-alpine" sh -c 'php -v && php tests/run.php'
+
+  app:
+    name: App image, Alpine ${{ matrix.base }}, ${{ matrix.platform }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        base: ["3.21", "latest"]
+        platform: ["amd64", "arm64"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up ARM emulation
+        if: matrix.platform == 'arm64'
+        uses: docker/setup-qemu-action@v4
+
+      - name: Build the app image
+        run: >
+          docker build --platform "linux/${{ matrix.platform }}"
+          --build-arg "BUILD_FROM=ghcr.io/home-assistant/base:${{ matrix.base }}"
+          -t pistil-ci pistil
+
+      - name: Check nginx, PHP-FPM and PHP in the image
+        run: >
+          docker run --rm --platform "linux/${{ matrix.platform }}" --entrypoint /bin/sh pistil-ci -c
+          'set -e; cat /etc/pistil-php; nginx -t; php-fpm -t -R -y /etc/pistil/php-fpm.conf; php -v; php -m'
+
+      - name: Run the PHP tests inside it
+        run: >
+          docker run --rm --platform "linux/${{ matrix.platform }}" -v "$PWD:/repo" -w /repo
+          --entrypoint /usr/local/bin/php pistil-ci tests/run.php
+
+      - name: Start it the way Home Assistant does, new and upgraded
+        run: bash tests/container_smoke.sh pistil-ci "${{ matrix.platform }}"
+
+  javascript:
+    name: JavaScript tests in Chrome
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Run them
+        run: bash tests/run_js.sh
+
+  scripts:
+    name: Shell scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: shellcheck
+        run: |
+          shellcheck -S warning -s sh pistil/rootfs/etc/services.d/*/run pistil/rootfs/etc/services.d/*/finish pistil/rootfs/etc/cont-init.d/*.sh
+          shellcheck -S warning tests/*.sh

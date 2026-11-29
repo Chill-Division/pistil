@@ -1,0 +1,5 @@
+# Scratch data from running PISTIL on a dev PC (PISTIL_DATA_DIR)
+/dev-data/
+*.db
+*.db-wal
+*.db-shm

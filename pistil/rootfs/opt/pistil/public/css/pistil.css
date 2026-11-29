@@ -1,0 +1,2583 @@
+/* ==========================================================================
+   PISTIL's look, layered on top of Pico CSS v2 (css/vendor).
+
+   The layout follows our other apps (GRACe, Visitors, BUD): the same app bar
+   with "by Chill Division", cards, tables and light/dark switch. The look
+   follows the Chill Division brand guide: Inter, the brand palette, pill
+   buttons, hairlines and very few shadows. PISTIL's own colour is Rose
+   (#BE185D buttons, #9D174D hover and small text, #F472B6 on dark).
+
+   --p-* tokens hold the palette, one block per theme, so both stay in step.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Inter, served by the app so it works with no internet
+   -------------------------------------------------------------------------- */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/inter/inter-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/inter/inter-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* --------------------------------------------------------------------------
+   2. Design tokens and Pico overrides
+
+   The theme blocks use :root[data-theme=...] on purpose. Pico's own light
+   theme selector (:root:not([data-theme=dark])) would beat a plain
+   [data-theme="light"] (tests/php/test_frontend.php checks).
+   -------------------------------------------------------------------------- */
+
+:root {
+  --pico-font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --pico-font-family-sans-serif: var(--pico-font-family);
+  --pico-border-radius: 10px;
+  --pico-border-width: 1.5px;
+  --pico-outline-width: 3px;
+  --pico-form-element-spacing-vertical: 0.7rem;
+  --pico-form-element-spacing-horizontal: 0.9rem;
+  --pico-transition: 0.18s ease;
+  --pico-line-height: 1.55;
+
+  --p-radius: 14px;
+  --p-radius-lg: 22px;
+  --p-header-h: 4rem;
+  --p-max: 1160px;
+}
+
+:root[data-theme="light"] {
+  --p-bg: #f5f5f2;
+  --p-surface: #ffffff;
+  --p-surface-raised: #fafaf8;
+  --p-border: #e4e3de;
+  --p-border-strong: #d6d5cf;
+  --p-text: #2c2c2a;
+  --p-heading: #0d0d0d;
+  --p-muted: #64645f;
+  /* Rose: buttons, the menu, highlights */
+  --p-accent: #be185d;
+  --p-accent-hover: #9d174d;
+  --p-accent-text: #9d174d;
+  --p-on-accent: #ffffff;
+  --p-accent-soft: #fce7f3;
+  --p-accent-soft-2: #fbcfe8;
+  --p-accent-mid: #f9a8d4;
+  --p-ink: #0d0d0d;
+  --p-on-ink: #ffffff;
+  --p-danger: #b42318;
+  --p-danger-button: #b42318;
+  --p-danger-soft: #fdf3f2;
+  --p-danger-border: #f0c9c4;
+  --p-warning: #b4541a;
+  --p-done: #2f6b45;
+  /* Inputs get a 3:1 outline, the brand's minimum for graphics */
+  --p-input-border: #8f8e88;
+  --p-header-bg: rgba(255, 255, 255, 0.88);
+  --p-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 30px rgba(0, 0, 0, 0.07);
+  --p-focus: rgba(190, 24, 93, 0.2);
+  --p-hover: rgba(13, 13, 13, 0.05);
+
+  --pico-background-color: var(--p-bg);
+  --pico-color: var(--p-text);
+  --pico-muted-color: var(--p-muted);
+  --pico-muted-border-color: var(--p-border);
+  --pico-h1-color: var(--p-heading);
+  --pico-h2-color: var(--p-heading);
+  --pico-h3-color: var(--p-heading);
+  --pico-h4-color: var(--p-heading);
+  --pico-h5-color: var(--p-heading);
+  --pico-h6-color: var(--p-heading);
+  --pico-primary: var(--p-accent-text);
+  --pico-primary-background: var(--p-accent);
+  --pico-primary-border: var(--p-accent);
+  --pico-primary-underline: rgba(157, 23, 77, 0.4);
+  --pico-primary-hover: var(--p-accent-hover);
+  --pico-primary-hover-background: var(--p-accent-hover);
+  --pico-primary-hover-border: var(--p-accent-hover);
+  --pico-primary-hover-underline: var(--p-accent-hover);
+  --pico-primary-focus: var(--p-focus);
+  --pico-primary-inverse: var(--p-on-accent);
+  --pico-card-background-color: var(--p-surface);
+  --pico-card-sectioning-background-color: var(--p-surface-raised);
+  --pico-card-box-shadow: none;
+  --pico-form-element-background-color: #ffffff;
+  --pico-form-element-selected-background-color: #ffffff;
+  --pico-form-element-border-color: var(--p-input-border);
+  --pico-form-element-color: var(--p-heading);
+  --pico-form-element-placeholder-color: #9a9a93;
+  --pico-form-element-active-background-color: #ffffff;
+  --pico-form-element-active-border-color: var(--p-accent);
+  --pico-form-element-focus-color: var(--p-focus);
+  --pico-form-element-invalid-border-color: var(--p-danger);
+  --pico-table-border-color: var(--p-border);
+  --pico-table-row-stripped-background-color: transparent;
+  --pico-modal-overlay-background-color: rgba(13, 13, 13, 0.55);
+  --pico-text-selection-color: rgba(190, 24, 93, 0.18);
+  --pico-icon-checkbox: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='rgb(255, 255, 255)' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  color-scheme: light;
+}
+
+/* Dark follows the brand's "on black" colours: Ink behind, #D6D6D1 text,
+   #B9B9B4 for the quieter bits and white headings. Rose lifts to #F472B6 so
+   it reads on black, with black text on rose buttons. */
+:root[data-theme="dark"] {
+  --p-bg: #0d0d0d;
+  --p-surface: #161615;
+  --p-surface-raised: #1c1c1a;
+  --p-border: #2a2a28;
+  --p-border-strong: #3d3d3a;
+  --p-text: #d6d6d1;
+  --p-heading: #ffffff;
+  --p-muted: #b9b9b4;
+  --p-accent: #f472b6;
+  --p-accent-hover: #f9a8d4;
+  --p-accent-text: #f472b6;
+  --p-on-accent: #0d0d0d;
+  --p-accent-soft: rgba(244, 114, 182, 0.16);
+  --p-accent-soft-2: rgba(244, 114, 182, 0.3);
+  --p-accent-mid: rgba(244, 114, 182, 0.55);
+  --p-ink: #ffffff;
+  --p-on-ink: #0d0d0d;
+  --p-danger: #f4978e;
+  --p-danger-button: #b42318;
+  --p-danger-soft: rgba(180, 35, 24, 0.18);
+  --p-danger-border: rgba(240, 120, 108, 0.45);
+  --p-warning: #d9773a;
+  --p-done: #6fbf8b;
+  --p-input-border: #66665f;
+  --p-header-bg: rgba(13, 13, 13, 0.88);
+  --p-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.45);
+  --p-focus: rgba(244, 114, 182, 0.28);
+  --p-hover: rgba(255, 255, 255, 0.07);
+
+  --pico-background-color: var(--p-bg);
+  --pico-color: var(--p-text);
+  --pico-muted-color: var(--p-muted);
+  --pico-muted-border-color: var(--p-border);
+  --pico-h1-color: var(--p-heading);
+  --pico-h2-color: var(--p-heading);
+  --pico-h3-color: var(--p-heading);
+  --pico-h4-color: var(--p-heading);
+  --pico-h5-color: var(--p-heading);
+  --pico-h6-color: var(--p-heading);
+  --pico-primary: var(--p-accent-text);
+  --pico-primary-background: var(--p-accent);
+  --pico-primary-border: var(--p-accent);
+  --pico-primary-underline: rgba(244, 114, 182, 0.45);
+  --pico-primary-hover: var(--p-accent-hover);
+  --pico-primary-hover-background: var(--p-accent-hover);
+  --pico-primary-hover-border: var(--p-accent-hover);
+  --pico-primary-hover-underline: var(--p-accent-hover);
+  --pico-primary-focus: var(--p-focus);
+  --pico-primary-inverse: var(--p-on-accent);
+  --pico-card-background-color: var(--p-surface);
+  --pico-card-sectioning-background-color: var(--p-surface-raised);
+  --pico-card-box-shadow: none;
+  --pico-form-element-background-color: #121211;
+  --pico-form-element-selected-background-color: #121211;
+  --pico-form-element-border-color: var(--p-input-border);
+  --pico-form-element-color: #ffffff;
+  --pico-form-element-placeholder-color: #77776f;
+  --pico-form-element-active-background-color: #121211;
+  --pico-form-element-active-border-color: var(--p-accent);
+  --pico-form-element-focus-color: var(--p-focus);
+  --pico-form-element-invalid-border-color: var(--p-danger);
+  --pico-table-border-color: var(--p-border);
+  --pico-table-row-stripped-background-color: transparent;
+  --pico-modal-overlay-background-color: rgba(0, 0, 0, 0.7);
+  --pico-text-selection-color: rgba(244, 114, 182, 0.25);
+  --pico-icon-checkbox: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='rgb(13, 13, 13)' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  color-scheme: dark;
+}
+
+/* --------------------------------------------------------------------------
+   3. Base type
+   -------------------------------------------------------------------------- */
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv11" 1; /* Inter's single-storey a reads well on screens */
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+h1 {
+  --pico-font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+h2 {
+  --pico-font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+h3 {
+  --pico-font-size: 1.08rem;
+}
+
+/* A heading part way down a panel starts a new group, so it gets room above */
+.panel form h3 {
+  margin-top: 2rem;
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline-color: var(--p-accent);
+}
+
+svg {
+  flex: none;
+}
+
+code {
+  padding: 0.08rem 0.35rem;
+  border-radius: 6px;
+  font-size: 0.85em;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--p-max);
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+main.container {
+  padding-top: 1.75rem;
+  padding-bottom: 4rem;
+}
+
+/* Rose capitals above a heading, saying where you are */
+.eyebrow {
+  display: block;
+  margin-bottom: 0.4rem;
+  color: var(--p-accent-text);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.eyebrow a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.eyebrow a:hover {
+  text-decoration: underline;
+}
+
+.quiet {
+  color: var(--p-muted);
+}
+
+p.quiet {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.95rem;
+}
+
+p.quiet svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--p-done);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* Words that read badly split, like "54 at 6 per m²" in a narrow table */
+.no-wrap {
+  white-space: nowrap;
+}
+
+.inline-icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.12em;
+  color: var(--p-done);
+}
+
+/* --------------------------------------------------------------------------
+   4. App bar and menu (the same layout as GRACe's)
+   -------------------------------------------------------------------------- */
+
+header.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--p-header-bg);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--p-border);
+  padding: 0 1.25rem;
+}
+
+.app-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: calc(var(--p-max) - 2.5rem);
+  min-height: var(--p-header-h);
+  margin: 0 auto;
+  --pico-nav-element-spacing-vertical: 0rem;
+  --pico-nav-element-spacing-horizontal: 0rem;
+  --pico-nav-link-spacing-vertical: 0rem;
+  --pico-nav-link-spacing-horizontal: 0rem;
+}
+
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+  color: var(--p-heading);
+  text-decoration: none;
+}
+
+.nav-brand:hover,
+.nav-brand:focus {
+  color: var(--p-heading);
+  text-decoration: none;
+}
+
+/* The app's icon tile: Rose with a white line icon */
+.nav-brand-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.65rem;
+  background: var(--p-accent);
+  color: var(--p-on-accent);
+}
+
+.nav-brand-mark svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.nav-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.nav-brand-text strong {
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.nav-brand-sub {
+  color: var(--p-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* "by Chill Division": the maker's logo, at least 34px tall on screens with
+   a quarter of its height clear all round (the brand guide) */
+.nav-brand-maker {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-left: 0.2rem;
+  padding-left: 0.85rem;
+  border-left: 1px solid var(--p-border);
+}
+
+.nav-brand-by {
+  color: var(--p-muted);
+  font-size: 0.7rem;
+}
+
+.nav-maker-logo {
+  display: block;
+  width: auto;
+  height: max(34px, 2.125rem);
+}
+
+.logo-for-dark,
+:root[data-theme="dark"] .logo-for-light {
+  display: none;
+}
+
+:root[data-theme="dark"] .logo-for-dark {
+  display: block;
+}
+
+.nav-menu {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-menu li {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-menu li a {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.5rem 0.95rem;
+  border-radius: 999px;
+  color: var(--p-heading);
+  font-size: 0.9rem;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background var(--pico-transition), color var(--pico-transition);
+}
+
+.nav-menu li a:hover,
+.nav-menu li a:focus-visible {
+  background: var(--p-hover);
+  color: var(--p-heading);
+}
+
+/* The page you're on: a soft Rose pill */
+.nav-menu li a.active {
+  background: var(--p-accent-soft);
+  color: var(--p-accent-text);
+  font-weight: 650;
+}
+
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--p-border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--p-heading);
+}
+
+.theme-toggle:hover,
+.theme-toggle:focus-visible {
+  border-color: var(--p-heading);
+  background: transparent;
+  color: var(--p-heading);
+  transform: none;
+}
+
+.theme-toggle svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+/* Show the theme you'd switch to */
+.theme-toggle .icon-sun,
+:root[data-theme="dark"] .theme-toggle .icon-moon {
+  display: none;
+}
+
+:root[data-theme="dark"] .theme-toggle .icon-sun {
+  display: block;
+}
+
+.nav-toggle {
+  display: none;
+}
+
+.nav-toggle-label {
+  display: none;
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------------------------
+   5. Page headers, panels and sections
+   -------------------------------------------------------------------------- */
+
+.page-header {
+  margin-bottom: 1.75rem;
+}
+
+.page-header h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.35rem;
+}
+
+.page-header p {
+  max-width: 68ch;
+  margin-bottom: 0.25rem;
+  color: var(--p-muted);
+}
+
+.page-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.header-actions > *,
+.page-header-row > [role="button"] {
+  margin: 0;
+}
+
+/* White cards with a hairline, 14px corners, no shadow */
+.panel,
+article {
+  margin-bottom: 1.25rem;
+  padding: 1.4rem;
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius);
+  background: var(--p-surface);
+  box-shadow: none;
+}
+
+.panel h2 {
+  margin-bottom: 0.9rem;
+}
+
+.panel > :last-child {
+  margin-bottom: 0;
+}
+
+.section {
+  margin: 0 0 2.25rem;
+}
+
+.section h2 {
+  margin-bottom: 0.75rem;
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.section-intro {
+  max-width: 70ch;
+  margin-bottom: 1rem;
+  color: var(--p-muted);
+  font-size: 0.92rem;
+}
+
+.two-panels,
+.grow-top {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.two-panels .panel,
+.grow-top .panel {
+  margin-bottom: 0;
+}
+
+/* The grow page: its canopy table gets the wider share */
+@media (min-width: 900px) {
+  .grow-top-wide-first {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.empty-state {
+  max-width: 40rem;
+  text-align: left;
+}
+
+.empty-state p {
+  color: var(--p-muted);
+}
+
+.icon-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 1rem;
+  border-radius: 12px;
+  background: var(--p-accent);
+  color: var(--p-on-accent);
+}
+
+.icon-tile svg {
+  width: 22px;
+  height: 22px;
+}
+
+.icon-tile-danger {
+  background: var(--p-danger-button);
+  color: #ffffff;
+}
+
+.error-panel {
+  max-width: 36rem;
+}
+
+.btn-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--p-accent-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.btn-link:hover {
+  text-decoration: underline;
+}
+
+.btn-link svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.plain-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plain-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0;
+  list-style: none;
+}
+
+details.retired {
+  margin-top: 2rem;
+}
+
+details.retired summary {
+  color: var(--p-muted);
+  font-size: 0.92rem;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0 0 1.25rem;
+}
+
+.facts dt {
+  color: var(--p-muted);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.facts dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.92rem;
+}
+
+.danger-zone {
+  margin-top: 2.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--p-border);
+}
+
+/* --------------------------------------------------------------------------
+   6. Forms and buttons (the website's shapes: 10px inputs, pill buttons)
+   -------------------------------------------------------------------------- */
+
+label,
+legend {
+  color: var(--p-heading);
+  font-size: 0.95rem;
+  font-weight: 560;
+}
+
+label > :where(input, select, textarea) {
+  margin-top: 0.4rem;
+}
+
+label small,
+legend small {
+  display: block;
+  margin-top: -0.4rem;
+  margin-bottom: 0.6rem;
+  color: var(--p-muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+legend small {
+  display: inline;
+  margin: 0 0 0 0.35rem;
+}
+
+.optional {
+  color: var(--p-muted);
+  font-weight: 400;
+}
+
+input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+select,
+textarea {
+  font-weight: 400;
+}
+
+textarea {
+  resize: vertical;
+}
+
+input[type="checkbox"] {
+  width: 1.3em;
+  height: 1.3em;
+  border-radius: 6px;
+  background-size: 0.8em auto;
+}
+
+.grid-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0 1.25rem;
+}
+
+/* a[role="button"] too, as Pico's own rule for it would make link buttons
+   inline-block, with no gap between the icon and the words */
+button,
+[type="submit"],
+[type="button"],
+[role="button"],
+a[role="button"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 999px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  padding: 0.72rem 1.3rem;
+}
+
+button svg,
+[role="button"] svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+button:not(:disabled):hover,
+[role="button"]:hover {
+  transform: translateY(-1px);
+}
+
+/* Pico makes submit buttons full width. Here they stay the size of their words. */
+form button[type="submit"] {
+  width: auto;
+}
+
+.btn-sm,
+[role="button"].btn-sm {
+  padding: 0.42rem 0.9rem;
+  font-size: 0.85rem;
+}
+
+/* Outline: the second action next to a Rose one */
+.btn-outline {
+  --pico-background-color: transparent;
+  --pico-border-color: var(--p-ink);
+  --pico-color: var(--p-ink);
+}
+
+.btn-outline:is(:hover, :focus-visible, :active) {
+  --pico-background-color: var(--p-ink);
+  --pico-border-color: var(--p-ink);
+  --pico-color: var(--p-on-ink);
+}
+
+.btn-danger {
+  --pico-background-color: var(--p-danger-button);
+  --pico-border-color: var(--p-danger-button);
+  --pico-color: #ffffff;
+}
+
+.btn-outline.btn-danger {
+  --pico-background-color: transparent;
+  --pico-border-color: var(--p-danger-border);
+  --pico-color: var(--p-danger);
+}
+
+.btn-outline.btn-danger:is(:hover, :focus-visible, :active) {
+  --pico-background-color: var(--p-danger-button);
+  --pico-border-color: var(--p-danger-button);
+  --pico-color: #ffffff;
+}
+
+.form-actions,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.form-actions > *,
+.actions > * {
+  margin: 0;
+}
+
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem 0.9rem;
+}
+
+.inline-form label {
+  flex: 1 1 9rem;
+}
+
+.inline-form button {
+  margin-bottom: var(--pico-spacing);
+}
+
+form.inline {
+  display: inline;
+  margin: 0;
+}
+
+.start-choice {
+  margin-bottom: 0;
+}
+
+.radio-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+  font-weight: 450;
+}
+
+/* Never squeezed by long words beside them on a phone */
+.radio-row input[type="radio"],
+.radio-row input[type="checkbox"] {
+  flex: none;
+  margin: 0;
+}
+
+.radio-row.same-day {
+  margin: -0.3rem 0 0.9rem 1.85rem;
+  color: var(--p-muted);
+  font-size: 0.9rem;
+}
+
+.radio-row input[type="date"] {
+  display: inline-block;
+  width: auto;
+  margin: 0.3rem 0 0;
+}
+
+/* The entity pickers on the room form */
+.entity-field {
+  margin-bottom: 1.4rem;
+}
+
+.entity-filter {
+  margin-bottom: 0.5rem;
+}
+
+.entity-list {
+  max-height: 15rem;
+  overflow-y: auto;
+  border: 1px solid var(--p-border);
+  border-radius: 10px;
+  background: var(--p-surface-raised);
+}
+
+.entity-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--p-border);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.entity-option:last-child {
+  border-bottom: 0;
+}
+
+.entity-option small {
+  display: block;
+  margin: 0;
+  color: var(--p-muted);
+  font-size: 0.78rem;
+}
+
+.entity-option input {
+  flex: none;
+  margin-top: 0.15rem;
+}
+
+.entity-list .quiet {
+  margin: 0;
+  padding: 0.7rem 0.75rem;
+}
+
+/* The plan form's cultivar rows */
+.plan-row,
+.extra-row {
+  display: grid;
+  grid-template-columns: minmax(9rem, 2fr) minmax(4.5rem, 0.8fr) minmax(6rem, 1fr) minmax(9rem, 1.6fr) minmax(5.5rem, auto);
+  align-items: end;
+  gap: 0 0.9rem;
+}
+
+.extra-row {
+  grid-template-columns: minmax(10rem, 2fr) minmax(10rem, 1.5fr) minmax(6rem, 1fr);
+}
+
+.plan-plants {
+  display: block;
+  min-height: 2.9rem;
+  margin-bottom: var(--pico-spacing);
+  padding-top: 0.8rem;
+  color: var(--p-heading);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   7. Checkpoint lists (Today, a room's upcoming)
+   -------------------------------------------------------------------------- */
+
+.cp-list {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius);
+  background: var(--p-surface);
+  list-style: none;
+}
+
+.cp-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 3.6rem;
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border-top: 1px solid var(--p-border);
+  list-style: none;
+}
+
+.cp-row:first-child {
+  border-top: 0;
+}
+
+.cp-when {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 6.5rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: var(--p-accent-soft);
+  color: var(--p-accent-text);
+  font-size: 0.78rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.cp-when svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.is-today .cp-when {
+  background: var(--p-accent);
+  color: var(--p-on-accent);
+}
+
+/* Overdue: red, with the word Overdue and a warning sign */
+.is-late .cp-when {
+  background: var(--p-danger-soft);
+  color: var(--p-danger);
+}
+
+.cp-label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--p-text);
+  text-decoration: none;
+}
+
+.cp-label:hover .cp-title {
+  text-decoration: underline;
+}
+
+.cp-title strong {
+  color: var(--p-heading);
+}
+
+.cp-date {
+  color: var(--p-muted);
+  font-size: 0.78rem;
+}
+
+.cp-done {
+  flex: none;
+  margin: 0;
+}
+
+.cp-done button {
+  margin: 0;
+}
+
+/* --------------------------------------------------------------------------
+   8. Room cards, progress, the canopy bar and stage badges
+   -------------------------------------------------------------------------- */
+
+.room-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: 1.1rem;
+}
+
+.room-grid-single {
+  grid-template-columns: minmax(0, 44rem);
+  margin-bottom: 2rem;
+}
+
+.room-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 1.15rem 1.2rem;
+}
+
+.room-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.room-card-head h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.room-card-head h3 a {
+  color: var(--p-heading);
+  text-decoration: none;
+}
+
+.room-card-sub {
+  margin: -0.35rem 0 0;
+  color: var(--p-muted);
+  font-size: 0.85rem;
+}
+
+.room-card-sub a {
+  color: var(--p-heading);
+  font-weight: 600;
+}
+
+.room-next,
+.room-climate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.55rem;
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.room-next .label {
+  color: var(--p-muted);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.room-next a {
+  color: var(--p-heading);
+  font-weight: 600;
+}
+
+.room-next .when {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--p-accent-text);
+  font-weight: 600;
+}
+
+.room-next.is-late .when {
+  color: var(--p-danger);
+}
+
+.room-next svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.room-climate {
+  color: var(--p-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.room-climate .label {
+  flex-basis: 100%;
+  color: var(--p-muted);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.room-climate span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-right: 0.6rem;
+}
+
+.room-climate svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--p-muted);
+}
+
+.room-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: auto 0 0;
+  padding: 0.3rem 0 0;
+  border: 0;
+  background: none;
+}
+
+.room-card-actions > * {
+  margin: 0;
+}
+
+.progress {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--p-border);
+}
+
+.progress i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--p-accent);
+}
+
+.progress-lg {
+  height: 0.6rem;
+  margin: -0.75rem 0 1.5rem;
+}
+
+/* The canopy split between a grow's cultivars */
+.split {
+  display: flex;
+  gap: 2px;
+  min-height: 2.6rem;
+  overflow: hidden;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+.split-seg {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 2.5rem;
+  padding: 0.3rem 0.6rem;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.split-seg strong,
+.split-seg span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.split-seg.is-narrow {
+  min-width: 0.75rem;
+  padding-inline: 0;
+}
+
+.split-seg.is-narrow > * {
+  visibility: hidden;
+}
+
+.seg-0 {
+  background: var(--p-accent);
+  color: var(--p-on-accent);
+}
+
+.seg-1 {
+  background: var(--p-accent-soft-2);
+  color: var(--p-accent-text);
+}
+
+.seg-2 {
+  background: var(--p-accent-mid);
+  color: var(--p-heading);
+}
+
+.seg-3 {
+  background: var(--p-accent-soft);
+  color: var(--p-accent-text);
+}
+
+.seg-spare {
+  border: 1.5px dashed var(--p-border-strong);
+  border-radius: 0 10px 10px 0;
+  background: transparent;
+  color: var(--p-muted);
+}
+
+.split-live {
+  margin-bottom: 0.6rem;
+}
+
+.stage-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.7rem;
+  border-radius: 999px;
+  background: var(--p-accent-soft);
+  color: var(--p-accent-text);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+h1 .stage-badge {
+  font-size: 0.85rem;
+}
+
+.stage-flower {
+  background: var(--p-accent);
+  color: var(--p-on-accent);
+}
+
+.stage-empty,
+.stage-finished,
+.stage-cancelled,
+.stage-planned {
+  background: var(--p-hover);
+  color: var(--p-muted);
+}
+
+/* --------------------------------------------------------------------------
+   9. The grow's timeline
+   -------------------------------------------------------------------------- */
+
+.timeline {
+  position: relative;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline::before {
+  content: "";
+  position: absolute;
+  top: 0.9rem;
+  bottom: 0.9rem;
+  left: 0.8rem;
+  width: 2px;
+  background: var(--p-border);
+}
+
+.tl-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0.55rem 0;
+  list-style: none;
+}
+
+.tl-dot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border: 2px solid var(--p-border-strong);
+  border-radius: 50%;
+  background: var(--p-bg);
+  color: var(--p-on-accent);
+}
+
+.tl-dot svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.is-done .tl-dot {
+  border-color: var(--p-done);
+  background: var(--p-done);
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .is-done .tl-dot {
+  color: #0d0d0d;
+}
+
+.is-next .tl-dot {
+  border-color: var(--p-accent);
+  box-shadow: 0 0 0 4px var(--p-accent-soft);
+}
+
+.is-late .tl-dot {
+  border-color: var(--p-danger-button);
+  background: var(--p-danger-button);
+  color: #ffffff;
+}
+
+.tl-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tl-title {
+  color: var(--p-heading);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.tl-title:hover {
+  text-decoration: underline;
+}
+
+.is-done .tl-title {
+  color: var(--p-muted);
+  font-weight: 500;
+}
+
+.tl-meta,
+.tl-note {
+  color: var(--p-muted);
+  font-size: 0.82rem;
+}
+
+.is-late .tl-meta strong {
+  color: var(--p-danger);
+}
+
+.tl-note {
+  font-style: italic;
+}
+
+.tl-action {
+  flex: none;
+  margin: 0;
+}
+
+.tl-action button {
+  margin: 0;
+}
+
+.catch-up {
+  margin: 0 0 1rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px dashed var(--p-border-strong);
+  border-radius: var(--p-radius);
+}
+
+.catch-up p {
+  margin-bottom: 0.6rem;
+}
+
+.catch-up button {
+  margin: 0;
+}
+
+.add-extra {
+  margin-top: 0.5rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius);
+  background: var(--p-surface);
+}
+
+.add-extra summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--p-accent-text);
+  font-weight: 600;
+}
+
+.add-extra summary svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.add-extra[open] summary {
+  margin-bottom: 1rem;
+}
+
+.history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.history li {
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--p-border);
+  list-style: none;
+}
+
+.history .when {
+  color: var(--p-muted);
+  font-size: 0.82rem;
+}
+
+.history .who {
+  color: var(--p-muted);
+  font-size: 0.82rem;
+}
+
+.history .who::before {
+  content: "· ";
+}
+
+/* --------------------------------------------------------------------------
+   10. Cultivar cards
+   -------------------------------------------------------------------------- */
+
+.cultivar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 1.1rem;
+}
+
+.cultivar-card {
+  margin: 0;
+}
+
+.cultivar-card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 0.8rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.cultivar-card h3 {
+  margin: 0;
+}
+
+.cultivar-card h3 a {
+  color: var(--p-heading);
+  text-decoration: none;
+}
+
+.beats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem 1rem;
+  margin: 0 0 0.8rem;
+}
+
+.beats dt {
+  color: var(--p-muted);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.beats dd {
+  margin: 0;
+  color: var(--p-heading);
+  font-size: 0.92rem;
+  font-weight: 550;
+}
+
+.extras {
+  margin: 0 0 0.5rem;
+  padding-left: 1.1rem;
+  font-size: 0.88rem;
+}
+
+.extras li {
+  list-style: disc;
+}
+
+/* --------------------------------------------------------------------------
+   11. Photos
+   -------------------------------------------------------------------------- */
+
+/* The Add photo button is a label around a hidden file input */
+.photo-button {
+  cursor: pointer;
+}
+
+.photo-button.is-busy {
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.photo-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.photo-thumb {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--p-border);
+  aspect-ratio: 4 / 3;
+}
+
+.photo-thumb img,
+.photo-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-thumb span {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 0.6rem 0.45rem 0.25rem;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.65));
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.photo-thumb.is-uploading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--p-muted);
+  font-size: 0.75rem;
+}
+
+.photo-day h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-size: 1.05rem;
+}
+
+.photo-day h2 small {
+  color: var(--p-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.photo-card {
+  margin: 0;
+}
+
+.photo-card > a {
+  display: block;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--p-border);
+  aspect-ratio: 4 / 3;
+}
+
+.photo-card figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding-top: 0.45rem;
+  font-size: 0.88rem;
+}
+
+.chip {
+  align-self: flex-start;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--p-accent-soft);
+  color: var(--p-accent-text);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.photo-edit summary {
+  color: var(--p-muted);
+  font-size: 0.8rem;
+}
+
+.photo-edit form {
+  margin: 0.5rem 0 0;
+}
+
+.photo-edit input {
+  margin-bottom: 0.4rem;
+}
+
+/* The big view of one photo (js/pistil.js) */
+dialog.lightbox {
+  padding: 0;
+}
+
+dialog.lightbox article {
+  display: flex;
+  flex-direction: column;
+  width: min(96vw, 80rem);
+  max-width: none;
+  max-height: 94vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--p-radius);
+  background: #0d0d0d;
+}
+
+dialog.lightbox img {
+  display: block;
+  width: 100%;
+  max-height: calc(94vh - 3.5rem);
+  object-fit: contain;
+  background: #0d0d0d;
+}
+
+dialog.lightbox footer {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border: 0;
+  background: #0d0d0d;
+  color: #d6d6d1;
+  font-size: 0.88rem;
+}
+
+dialog.lightbox footer span {
+  flex: 1;
+}
+
+dialog.lightbox button {
+  margin: 0;
+  padding: 0.4rem 0.8rem;
+  border: 1.5px solid #3d3d3a;
+  background: transparent;
+  color: #ffffff;
+}
+
+/* --------------------------------------------------------------------------
+   12. Tables
+   -------------------------------------------------------------------------- */
+
+.table-wrap {
+  margin: 0 0 1.25rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius);
+  background: var(--p-surface);
+}
+
+.table-plain {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.table-wrap table {
+  --pico-background-color: transparent;
+  margin-bottom: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-wrap th {
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--p-border);
+  background: transparent;
+  color: var(--p-muted);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.table-wrap th svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  vertical-align: -0.15em;
+}
+
+.table-wrap td {
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--p-border);
+  background: transparent;
+  color: var(--p-text);
+  font-size: 0.9rem;
+  vertical-align: top;
+}
+
+.table-wrap tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.cell-name {
+  color: var(--p-heading);
+  font-weight: 600;
+}
+
+.cell-name small {
+  display: block;
+  font-weight: 400;
+}
+
+.cell-nowrap {
+  white-space: nowrap;
+}
+
+tr.is-cancelled td {
+  color: var(--p-muted);
+}
+
+.reading {
+  display: inline-block;
+  margin-right: 0.6rem;
+  white-space: nowrap;
+}
+
+.reading-temperature {
+  color: var(--p-heading);
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   13. Callouts, status messages and code
+   -------------------------------------------------------------------------- */
+
+.callout,
+.status-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 0 0 1.5rem;
+  padding: 0.85rem 1.05rem;
+  border: 1px solid var(--p-border);
+  border-left: 4px solid var(--p-accent);
+  border-radius: var(--p-radius);
+  background: var(--p-surface);
+  color: var(--p-text);
+  font-size: 0.92rem;
+}
+
+.callout {
+  display: block;
+}
+
+.status-message svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.1rem;
+}
+
+.callout-warning {
+  border-left-color: var(--p-warning);
+}
+
+.status-message.success {
+  background: var(--p-accent-soft);
+  color: var(--p-heading);
+}
+
+.status-message.error {
+  border-color: var(--p-danger-border);
+  border-left-color: var(--p-danger-button);
+  background: var(--p-danger-soft);
+  color: var(--p-danger);
+}
+
+.code-block {
+  position: relative;
+  margin-bottom: 1rem;
+}
+
+.code-block pre {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  border: 1px solid var(--p-border);
+  border-radius: 10px;
+  background: var(--p-surface-raised);
+  color: var(--p-heading);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.code-block button {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  margin: 0;
+  background: var(--p-surface);
+}
+
+.entity-summary {
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.entity-summary li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 0.3rem 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.prose h2 {
+  margin-top: 1.5rem;
+  font-size: 1.2rem;
+}
+
+.prose h2:first-child {
+  margin-top: 0;
+}
+
+.prose h3 {
+  margin-top: 1rem;
+  font-size: 1rem;
+}
+
+.prose li {
+  margin-bottom: 0.3rem;
+}
+
+/* --------------------------------------------------------------------------
+   14. The choice when dates move
+   -------------------------------------------------------------------------- */
+
+.choice-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1.5rem 0 1rem;
+}
+
+.choice-buttons form {
+  margin: 0;
+}
+
+.choice-buttons button {
+  margin: 0;
+}
+
+.shift-table td strong {
+  color: var(--p-accent-text);
+}
+
+/* --------------------------------------------------------------------------
+   15. Toasts and the confirm pop-up (things that float get the only shadows)
+   -------------------------------------------------------------------------- */
+
+#toastContainer {
+  position: fixed;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: min(92vw, 28rem);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toast {
+  width: 100%;
+  padding: 0.9rem 1.15rem;
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius);
+  background: var(--p-surface);
+  box-shadow: var(--p-shadow), inset 4px 0 0 var(--p-accent);
+  color: var(--p-heading);
+  font-size: 0.95rem;
+  font-weight: 500;
+  opacity: 0;
+  transform: translateY(0.75rem);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  pointer-events: auto;
+}
+
+.toast--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.toast--error {
+  border-color: var(--p-danger-border);
+  box-shadow: var(--p-shadow), inset 4px 0 0 var(--p-danger-button);
+  color: var(--p-danger);
+}
+
+dialog.p-modal article {
+  width: calc(100vw - 2rem);
+  max-width: 26rem;
+  margin: 1rem;
+  padding: 1.5rem;
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius);
+  box-shadow: var(--p-shadow);
+}
+
+dialog.p-modal h3 {
+  margin-bottom: 0.5rem;
+}
+
+dialog.p-modal p {
+  color: var(--p-muted);
+  font-size: 0.92rem;
+}
+
+dialog.p-modal footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+dialog.p-modal footer button {
+  margin: 0;
+}
+
+/* --------------------------------------------------------------------------
+   16. Phones and small tablets
+   -------------------------------------------------------------------------- */
+
+/* The menu folds away below 880px: the logo, four menu items and the theme
+   switch need about 840px to sit on one line */
+@media (max-width: 880px) {
+  header.app-header {
+    padding: 0 1rem;
+  }
+
+  .nav-toggle-label {
+    display: block;
+    position: relative;
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0;
+    border-radius: 999px;
+    color: var(--p-heading);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .nav-toggle-label:active {
+    background: var(--p-accent-soft);
+  }
+
+  /* The middle bar is pinned to the exact centre with absolute offsets
+     (some Home Assistant app WebViews don't centre flex children) */
+  .hamburger {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 22px;
+    height: 2px;
+    margin: -1px 0 0 -11px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: background 0.25s ease;
+  }
+
+  .hamburger::before,
+  .hamburger::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    width: 22px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform 0.25s ease, top 0.25s ease;
+  }
+
+  .hamburger::before {
+    top: -7px;
+  }
+
+  .hamburger::after {
+    top: 7px;
+  }
+
+  .nav-toggle:checked + .nav-toggle-label .hamburger {
+    background: transparent;
+  }
+
+  .nav-toggle:checked + .nav-toggle-label .hamburger::before {
+    top: 0;
+    transform: rotate(45deg);
+  }
+
+  .nav-toggle:checked + .nav-toggle-label .hamburger::after {
+    top: 0;
+    transform: rotate(-45deg);
+  }
+
+  .nav-menu {
+    display: none;
+    position: fixed;
+    top: var(--p-header-h);
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.2rem;
+    margin: 0;
+    padding: 0.75rem 1rem 1rem;
+    background: var(--p-bg);
+    border-bottom: 1px solid var(--p-border);
+    box-shadow: var(--p-shadow);
+  }
+
+  .nav-toggle:checked ~ .nav-menu {
+    display: flex;
+  }
+
+  .nav-menu li a {
+    padding: 0.8rem 1rem;
+    font-size: 1rem;
+  }
+
+  .theme-toggle {
+    margin: 0.4rem 0 0 0.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .container {
+    padding-inline: 1rem;
+  }
+
+  main.container {
+    padding-top: 1.25rem;
+  }
+
+  h1 {
+    --pico-font-size: 1.45rem;
+  }
+
+  .panel,
+  article {
+    padding: 1.1rem;
+  }
+
+  .nav-brand {
+    gap: 0.5rem;
+  }
+
+  .nav-brand-maker {
+    margin-left: 0;
+    padding-left: 0.6rem;
+  }
+
+  .page-header-row {
+    align-items: flex-start;
+  }
+
+  /* A checkpoint row: the label on the left, the date chip on the right,
+     and Done under the chip when it's due */
+  .cp-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "label when";
+    gap: 0.35rem 0.7rem;
+    padding: 0.6rem 0.8rem;
+  }
+
+  .cp-row.has-done {
+    grid-template-areas: "label when" "label done";
+  }
+
+  .cp-label {
+    grid-area: label;
+    align-self: center;
+  }
+
+  .cp-when {
+    grid-area: when;
+    justify-self: end;
+    min-width: 0;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.74rem;
+  }
+
+  .cp-done {
+    grid-area: done;
+    justify-self: end;
+  }
+
+  .plan-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--p-border);
+    margin-bottom: 0.9rem;
+  }
+
+  .plan-row label:first-child,
+  .plan-row label:nth-child(4) {
+    grid-column: 1 / -1;
+  }
+
+  .extra-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--p-border);
+    margin-bottom: 0.9rem;
+  }
+
+  .extra-row label:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .tl-item {
+    align-items: flex-start;
+  }
+
+  /* Tables marked stack-on-phone become a card per row, each value with
+     its own small label */
+  .stack-on-phone thead {
+    display: none;
+  }
+
+  .stack-on-phone,
+  .stack-on-phone tbody,
+  .stack-on-phone tr,
+  .stack-on-phone td {
+    display: block;
+    width: 100%;
+  }
+
+  .stack-on-phone tr {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--p-border);
+  }
+
+  .stack-on-phone tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .table-wrap .stack-on-phone td {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.15rem 0;
+    border: 0;
+    font-size: 0.88rem;
+  }
+
+  .table-wrap .stack-on-phone td.cell-name {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-size: 0.98rem;
+  }
+
+  .stack-on-phone td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    width: 6.2rem;
+    padding-top: 0.15rem;
+    color: var(--p-muted);
+    font-size: 0.68rem;
+    font-weight: 650;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .stack-on-phone td > span,
+  .stack-on-phone td > strong {
+    flex: 1;
+  }
+
+  .climate-table td {
+    flex-wrap: wrap;
+  }
+
+  .climate-table td > small {
+    flex-basis: 100%;
+    padding-left: 6.95rem;
+  }
+
+  .plan-plants:empty {
+    display: none;
+  }
+
+  .photo-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  /* 16px or more stops iPhones zooming in on a field */
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+
+  button:not(:disabled):hover,
+  [role="button"]:hover {
+    transform: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   17. Batch IDs
+   -------------------------------------------------------------------------- */
+
+.batch-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: -0.75rem 0 1.25rem;
+}
+
+.batch-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--p-border);
+  border-radius: 999px;
+  background: var(--p-surface);
+  font-size: 0.82rem;
+}
+
+.batch-chip span {
+  color: var(--p-muted);
+}
+
+.batch-chip strong {
+  color: var(--p-heading);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.batch-list {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.batch-row {
+  padding: 0.75rem 1rem 0.2rem;
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius);
+  background: var(--p-surface);
+}
+
+.batch-row .inline-form label {
+  flex: 1 1 14rem;
+  max-width: 24rem;
+}
+
+.batch-row .inline-form {
+  align-items: flex-end;
+  margin-bottom: 0.7rem;
+}
+
+/* The field and its Save button sit on one line, bottoms level (Pico gives
+   labels a bottom margin of their own, which would count too) */
+.batch-row .inline-form label,
+.batch-row .inline-form input,
+.batch-row .inline-form button {
+  margin-bottom: 0;
+}
+
+.batch-how {
+  margin: 0 0 0.6rem;
+  font-size: 0.82rem;
+}
+
+.batch-row form:last-child {
+  margin-bottom: 0.6rem;
+}
+
+/* A button that reads as a link, for quiet second actions */
+.btn-link-button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--p-accent-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.btn-link-button:hover {
+  background: none;
+  color: var(--p-accent-hover);
+  transform: none;
+}
+
+.token-help {
+  margin: 0 0 1.25rem;
+}
+
+.token-help summary {
+  color: var(--p-accent-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.token-table {
+  width: auto;
+  margin: 0.6rem 0;
+  font-size: 0.88rem;
+}
+
+.token-table td {
+  padding: 0.25rem 1rem 0.25rem 0;
+  border-bottom: 1px solid var(--p-border);
+}
+
+/* --------------------------------------------------------------------------
+   18. The log
+   -------------------------------------------------------------------------- */
+
+.log-filter {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.log-filter a {
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  color: var(--p-heading);
+  font-size: 0.88rem;
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.log-filter a.active {
+  background: var(--p-accent-soft);
+  color: var(--p-accent-text);
+}
+
+.log-list {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius);
+  background: var(--p-surface);
+  list-style: none;
+}
+
+.log-entry {
+  margin: 0;
+  padding: 0.7rem 1rem;
+  border-top: 1px solid var(--p-border);
+  list-style: none;
+}
+
+.log-entry:first-child {
+  border-top: 0;
+}
+
+.log-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.8rem;
+  font-size: 0.8rem;
+}
+
+.log-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: 650;
+}
+
+.log-level svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.log-error .log-level {
+  color: var(--p-danger);
+}
+
+.log-warning .log-level {
+  color: var(--p-warning);
+}
+
+.log-info .log-level,
+.log-when {
+  color: var(--p-muted);
+}
+
+.log-ref {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.log-msg {
+  margin: 0.25rem 0 0.1rem;
+  color: var(--p-heading);
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+.log-meta {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+.log-data summary {
+  color: var(--p-accent-text);
+  font-size: 0.8rem;
+}
+
+.log-data pre {
+  max-height: 20rem;
+  margin: 0.4rem 0 0;
+  padding: 0.7rem;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--p-surface-raised);
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.log-summary {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.log-summary li {
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--p-border);
+  list-style: none;
+  overflow-wrap: anywhere;
+}

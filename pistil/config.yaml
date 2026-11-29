@@ -1,0 +1,28 @@
+# PISTIL, the cultivation room planner (Planning, Images, Schedules,
+# Timelines, Insights and Logs).
+#
+# The slug is pistil and must never change. Home Assistant would treat a
+# new slug as a different app, cut off from every install's grows and photos.
+name: "PISTIL"
+description: "Plan your cultivation rooms, with checkpoints, photos and daily climate"
+url: "https://www.chilldivision.co.nz"
+version: "0.1.0"
+slug: "pistil"
+panel_icon: mdi:flower-outline
+panel_title: "PISTIL"
+init: false
+arch:
+  - aarch64
+  - amd64
+ingress: true
+ingress_port: 8420
+startup: application
+# The dashboard entities (sensor.pistil_*) and each room's climate history go
+# through Home Assistant's API
+homeassistant_api: true
+# Stop PISTIL while a backup is taken, so its database is never copied
+# halfway through a change
+backup: cold
+# With the Watchdog switch on, Home Assistant restarts PISTIL if it stops
+# answering
+watchdog: "http://[HOST]:[PORT:8420]/health"

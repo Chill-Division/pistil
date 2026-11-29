@@ -1,0 +1,3 @@
+#!/usr/bin/with-contenv sh
+# nginx in the foreground (daemon off in nginx.conf)
+exec nginx

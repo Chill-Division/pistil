@@ -103,6 +103,7 @@ check('Nothing loads from the internet (CDNs, Google Fonts)', $external, []);
 check('Inter ships with the app', [is_file(APP_DIR . '/public/fonts/inter/inter-latin-wght-normal.woff2'), is_file(APP_DIR . '/public/fonts/inter/inter-latin-ext-wght-normal.woff2')], [true, true]);
 check("and its licence (OFL) ships with it", is_file(APP_DIR . '/public/fonts/inter/OFL.txt'), true);
 $css = (string) file_get_contents(APP_DIR . '/public/css/pistil.css');
+check("The sensor rows on the room form run full width, despite Pico's fit-content tick box labels", (bool) preg_match('/^label\.entity-option \{\s*width: 100%;/m', $css), true);
 check("Theme colours use :root[data-theme=...], which beats Pico's own", [strpos($css, ':root[data-theme="light"] {') !== false, strpos($css, ':root[data-theme="dark"] {') !== false, preg_match('/^\[data-theme/m', $css)], [true, true, 0]);
 check("Rose is PISTIL's colour", [strpos($css, '--p-accent: #be185d;') !== false, strpos($css, '--p-accent-hover: #9d174d;') !== false, strpos($css, '--p-accent: #f472b6;') !== false], [true, true, true]);
 

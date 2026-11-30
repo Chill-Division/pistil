@@ -19,6 +19,7 @@ In Home Assistant, PISTIL opens from the sidebar, beside Home Assistant's own me
 - [Settings](#settings)
 - [Log](#log)
 - [What's new](#whats-new)
+- [After an update](#after-an-update)
 - [In the dark](#in-the-dark)
 
 The pictures come from `php tests/capture_screenshots.php` (see [DEVELOPMENT.md](DEVELOPMENT.md)), so they can be taken again whenever a page changes.
@@ -27,7 +28,7 @@ The pictures come from `php tests/capture_screenshots.php` (see [DEVELOPMENT.md]
 
 The page PISTIL opens on. What needs doing now, what's coming up in the next two weeks across every room, and a card for each room. Each card shows where its grow is up to, how its canopy is split, what's next, and yesterday's lights-on and lights-off climate.
 
-Tap Done to tick something off, or Add photo to take one for that grow. Here GR2's lollipop was due yesterday.
+Tap Done to tick something off, or Add photo to take one for that grow. Here GR2's lollipop was due yesterday. Taking clones says how many, extra included, like "Take 58 Cultivar C clones" for 48 plants.
 
 <table>
 <tr>
@@ -71,7 +72,7 @@ The room's name, canopy and days to clean and reset, its light, and its climate 
 
 ## A grow
 
-Everything about one grow. How far through it is, each cultivar's share of the canopy and harvest day, the latest photos, the batch IDs, every checkpoint in order, its climate by grow day, notes, and who did what.
+Everything about one grow. How far through it is, each cultivar's share of the canopy with its plants, clones and harvest day, the latest photos, the batch IDs, every checkpoint in order, its climate by grow day, notes, and who did what.
 
 Each checkpoint opens with Change or Details. A batch ID can be changed here, and stays as it is once its clones are taken.
 
@@ -84,7 +85,7 @@ Each checkpoint opens with Change or Details. A batch ID can be changed here, an
 
 ## Photos
 
-A grow's photos by grow day, newest first, with who took each and its caption. A photo can be of the whole room or of one cultivar. On a phone, Add photo offers the camera or the photo library, and the photo is shrunk on the phone before it's sent. Look back lists earlier grows of the same cultivars.
+A grow's photos by grow day, newest first, with who took each and its caption. A photo can be of the whole room or of one cultivar. On a phone, Add photo offers the camera or the photo library, and the photo is shrunk on the phone (1920 pixels, under 1 MB) before it's sent. Look back lists earlier grows of the same cultivars.
 
 <table>
 <tr>
@@ -121,7 +122,7 @@ Here Cultivar A's harvest in GR1 is moving 3 days later. Its fade and dry come w
 
 Pick the room and when the grow goes in, straight after the room's last grow or on a date. Straight after, it goes in the day after the room reset finishes. When the reset and transplanting both fit in one day, tick the box to transplant on the reset's last day instead.
 
-Then split the canopy between up to four cultivars. Each takes its plants per m² from the cultivar unless you type another, and its batch ID from the format on the Settings page unless you type one.
+Then split the canopy between up to four cultivars. Leave a cultivar's m² empty and it takes the rest of the room, shown greyed in its box. Each takes its plants per m² from the cultivar unless you type another, and its batch ID from the format on the Settings page unless you type one. Each row shows its plants and the clones to take for them.
 
 <table>
 <tr>
@@ -132,7 +133,7 @@ Then split the canopy between up to four cultivars. Each takes its plants per m�
 
 ## The dates, before you plan
 
-Show the dates lays out every checkpoint, and nothing is saved until you plan it. Here GR4 gets Cultivar B and Cultivar D, going in on Wednesday 25 November, so their clones are taken on the 11th and the 13th.
+Show the dates lays out every checkpoint, and nothing is saved until you plan it. Here GR4 gets Cultivar B on 4 m², and Cultivar D, left empty, on the rest, going in on Wednesday 25 November. Their clones are taken on the 11th and the 13th, and the batch IDs end with each cultivar's abbreviation, or its name when it has none.
 
 <table>
 <tr>
@@ -143,7 +144,7 @@ Show the dates lays out every checkpoint, and nothing is saved until you plan it
 
 ## Cultivars
 
-The library of cultivars, each with its beats. A grow takes a copy of them when it's planned, so changing a cultivar changes the grows planned after that, never the ones already planned or running.
+The library of cultivars, each with its abbreviation and beats. A grow takes a copy of the beats when it's planned, so changing them changes the grows planned after that, never the ones already planned or running.
 
 <table>
 <tr>
@@ -154,7 +155,7 @@ The library of cultivars, each with its beats. A grow takes a copy of them when 
 
 ## Editing a cultivar
 
-A cultivar's beats. Days to root clones, vege, flower and dry days, plants per m² and days of Athena Fade. Extra checkpoints land on a vege day, a flower day, or so many days before harvest, like Cultivar C's lollipop on vege day 7.
+A cultivar's name, its abbreviation for batch IDs (optional), and its beats. Days to root clones, vege, flower and dry days, plants per m², extra clones (20% unless set) and days of Athena Fade. Extra checkpoints land on a vege day, a flower day, or so many days before harvest, like Cultivar C's lollipop on vege day 7.
 
 <table>
 <tr>
@@ -165,7 +166,7 @@ A cultivar's beats. Days to root clones, vege, flower and dry days, plants per m
 
 ## Settings
 
-The entities PISTIL keeps up to date in Home Assistant, and a ready-made card to paste into a dashboard. What new cultivars and rooms start with, and what your fade is called. The batch ID format, with today's example and the parts it can use. How much is stored, and the latest problems from the log.
+The entities PISTIL keeps up to date in Home Assistant, and a ready-made card to paste into a dashboard, in Home Assistant's own look or PISTIL's rose for a dark or light dashboard. What new cultivars and rooms start with, extra clones included, and what your fade is called. The batch ID format, with a box listing everything it can use and what each gives today. How much is stored, and the latest problems from the log.
 
 <table>
 <tr>
@@ -193,6 +194,17 @@ What changed in each version, written for growers. It's also on the app's Change
 <tr>
 <td valign="top"><img src="docs/screenshots/desktop/whats-new.png" alt="What's new on a desktop" width="560"></td>
 <td valign="top"><img src="docs/screenshots/mobile/whats-new.png" alt="What's new on a phone" width="250"></td>
+</tr>
+</table>
+
+## After an update
+
+The first person to open PISTIL after an update sees what changed, once for everyone. Long notes fold away behind Show more, so it fits a phone.
+
+<table>
+<tr>
+<td valign="top"><img src="docs/screenshots/desktop/whats-new-popup.png" alt="What's new after an update, on a desktop" width="560"></td>
+<td valign="top"><img src="docs/screenshots/mobile/whats-new-popup.png" alt="What's new after an update, on a phone" width="250"></td>
 </tr>
 </table>
 

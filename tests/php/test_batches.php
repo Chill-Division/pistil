@@ -35,7 +35,7 @@ check('A format that makes nothing still makes an ID', $f('???'), 'Batch');
 check('A good format passes', Batches::checkFormat('{YY}{MM}{DD}-{cultivar}'), null);
 check('An unknown piece is refused, with what it was', Batches::checkFormat('{date}-{cultivar}'), "The batch ID format has {date} in it, which isn't one PISTIL knows. Check its capitals.");
 check('Capitals matter for pieces', Batches::checkFormat('{yy}{cultivar}') !== null, true);
-check('An empty format is refused', Batches::checkFormat('  '), 'Give the batch ID a format, like {YY}{MM}{DD}-{cultivar}.');
+check('An empty format is refused', Batches::checkFormat('  '), 'Give the batch ID a format, like {YY}{MM}{DD}-{abbr}.');
 check('Typed IDs: letters, numbers and . / - _', [Batches::checkId('261214-CultivarA'), Batches::checkId('GR2/26_12.14')], [null, null]);
 check('Typed IDs: no spaces or other symbols', [Batches::checkId('261214 CultivarA') !== null, Batches::checkId('-261214') !== null, Batches::checkId(str_repeat('a', 41)) !== null], [true, true, true]);
 
@@ -129,5 +129,23 @@ $settings = request($base . '?p=settings');
 check('Settings shows the format and an example', [strpos($settings['body'], 'name="batch_format"') !== false, strpos($settings['body'], 'GR2-261119-CA') !== false], [true, true]);
 $bad = request($base . '?p=settings-save', ['_token' => $m[1], 'batch_format' => '{date}-{cultivar}', 'batch_date' => 'clone', 'rooting_days' => '14', 'vege_days' => '10', 'flower_days' => '63', 'dry_days' => '10', 'plants_per_m2' => '9', 'fade_days' => '0', 'defoliate_day' => '21', 'reset_days' => '2', 'fade_label' => 'Athena Fade']);
 check('A format with an unknown piece is refused', [$bad['status'], strpos($bad['body'], 'which isn&#039;t one PISTIL knows') !== false], [400, true]);
+
+// --- A cultivar's abbreviation -------------------------------------------------------------------------------
+check("{abbr} is the cultivar's abbreviation", Batches::format('{YYMMDD}-{abbr}', '2026-12-14', 'Cultivar A', 'GR2', 4, 'CA'), '261214-CA');
+check('or its name when it has none', Batches::format('{YYMMDD}-{abbr}', '2026-12-14', 'Cultivar A', 'GR2', 4, ''), '261214-CultivarA');
+check('New installs end batch IDs with it', Settings::DEFAULTS['batch_format'], '{YY}{MM}{DD}-{abbr}');
+at('2026-11-15');
+$pdo = freshDb();
+$room = makeRoom($pdo);
+$short = makeCultivar($pdo, ['abbreviation' => 'CA'], []);
+$long = makeCultivar($pdo, ['name' => 'Cultivar B'], []);
+$fresh = planGrow($pdo, ['room_id' => $room, 'start' => 'date', 'start_date' => '2026-12-01', 'rows' => [['cultivar_id' => $short, 'canopy_m2' => '5'], ['cultivar_id' => $long, 'canopy_m2' => '5']]]);
+check("A grow's batches end with each abbreviation, or the name", array_column(Grows::cultivars($pdo, $fresh), 'batch_id'), ['261117-CA', '261117-CultivarB']);
+$begun = planGrow($pdo, ['room_id' => makeRoom($pdo, ['name' => 'GR3']), 'start' => 'date', 'start_date' => '2026-11-20', 'rows' => [['cultivar_id' => $long, 'canopy_m2' => '5']]]);
+$clone = checkpointOf($pdo, $begun, 'clone', 'Cultivar B');
+Checkpoints::complete($pdo, (int) $clone['id'], $clone['planned_date'], Schedule::MOVE, 'Sam');
+Pistil\Cultivars::save($pdo, ['abbreviation' => 'CB'] + Pistil\Cultivars::find($pdo, $long), [], $long);
+check('Giving a cultivar an abbreviation renames its batches that have not started', Grows::cultivars($pdo, $fresh)[1]['batch_id'], '261117-CB');
+check('but not one that has', Grows::cultivars($pdo, $begun)[0]['batch_id'], '261106-CultivarB');
 
 finish();

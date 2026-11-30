@@ -123,6 +123,19 @@ check('Plan this grow saves it and opens it', [$plan['status'], (bool) preg_matc
 $over = request($base . '?p=plan-save', ['_token' => $token, 'room_id' => (string) $gr9, 'start' => 'after', 'rows[0][cultivar_id]' => (string) $cultivar, 'rows[0][canopy_m2]' => '9', 'go' => 'save']);
 check('Too much canopy is shown, not saved', [$over['status'], strpos($over['body'], 'only has 6.5 m² of canopy') !== false], [400, true]);
 
+// --- What 0.2.0 added to the pages ----------------------------------------------------------------
+$settingsPage = request($base . '?p=settings')['body'];
+check('Settings shows the batch ID options, with what each gives today', [strpos($settingsPage, 'id="batch-options"') !== false, strpos($settingsPage, '<code>{abbr}</code>') !== false, substr_count($settingsPage, 'class="token-gives"')], [true, true, count(Pistil\Batches::TOKENS)]);
+check('and the dashboard card in each look, one to copy at a time', [substr_count($settingsPage, 'data-card-block='), substr_count($settingsPage, 'data-card-look')], [3, 3]);
+checkTrue('and the extra clones new cultivars start with', strpos($settingsPage, 'name="clone_extra_pct"') !== false);
+$cultivarPage = request($base . "?p=cultivar-edit&id=$cultivar")['body'];
+check('A cultivar has an abbreviation and its extra clones', [strpos($cultivarPage, 'name="abbreviation"') !== false, strpos($cultivarPage, 'name="clone_extra_pct"') !== false], [true, true]);
+$fillPlan = request($base . '?p=plan-save', ['_token' => $token, 'room_id' => (string) $room, 'start' => 'date', 'start_date' => '2027-08-01', 'go' => 'preview', 'rows[0][cultivar_id]' => (string) $cultivar, 'rows[0][canopy_m2]' => '']);
+check("A cultivar left without m² fills the room, shown in its empty box", [$fillPlan['status'], strpos($fillPlan['body'], 'name="rows[0][canopy_m2]" value="" placeholder="12"') !== false], [200, true]);
+check('and the dates count its clones', (bool) preg_match('/108 plants on 12 m², from 130 clones/', $fillPlan['body']), true);
+checkTrue('down to the clone checkpoint itself', strpos($fillPlan['body'], 'Take 130 Cultivar A clones') !== false);
+check("The grow page counts each cultivar's clones under its plants", substr_count(request($base . "?p=grow&id=$grow")['body'], 'class="quiet no-wrap plant-clones"'), 2);
+
 // --- A grow's header gives each date once --------------------------------------------------------------
 $headerLine = static function (int $growId) use ($base): string {
     preg_match('#<header class="page-header[^"]*">.*?<p>(.*?)</p>#s', request($base . "?p=grow&id=$growId")['body'], $m);
@@ -142,6 +155,11 @@ check('Plants and their rate stay on one line', substr_count(request($base . "?p
 check('A photo that does not exist is a plain 404', request($base . '?p=photo&id=99999')['status'], 404);
 $upload = request($base . '?p=photo-upload', ['_token' => $token, 'grow_id' => (string) $grow], ['X-Pistil-Fetch' => '1']);
 check('An upload with no files answers in JSON', [$upload['status'], json_decode($upload['body'], true)['ok'] ?? null], [400, false]);
+$turnedAway = request($base . '?p=photo-upload-failed', ['_token' => $token, 'status' => '413', 'status_text' => 'Request Entity Too Large', 'bytes' => '1200000', 'seconds' => '3'], ['X-Pistil-Fetch' => '1']);
+check('A photo turned away on the way is reported', [$turnedAway['status'], json_decode($turnedAway['body'], true)['ok'] ?? null], [200, true]);
+$noted = Pistil\Log::recent(1)[0] ?? [];
+check('and noted in the log with what answered', [$noted['level'] ?? '', $noted['msg'] ?? '', $noted['data']['answered'] ?? '', $noted['data']['bytes'] ?? 0],
+    ['warning', "A photo from a phone didn't reach PISTIL. Something on the way answered 413.", '413 Request Entity Too Large', 1200000]);
 
 $log = (string) @file_get_contents($GLOBALS['TEST_DATA_DIR'] . '/app-server.log');
 checkTrue('The server logged no PHP warnings', !preg_match('/PHP (Warning|Notice|Deprecated|Fatal)/', $log), substr($log, 0, 500));

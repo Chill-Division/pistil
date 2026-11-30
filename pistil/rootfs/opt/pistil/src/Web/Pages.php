@@ -342,8 +342,31 @@ final class Pages
         foreach (['', '-wal'] as $suffix) {
             $dbBytes += is_file(Config::dbPath() . $suffix) ? (int) filesize(Config::dbPath() . $suffix) : 0;
         }
+        // The batch ID hint box shows what each part gives for a real cultivar
+        // and room where there are some: one with an abbreviation first
+        $cultivars = Cultivars::all($pdo);
+        usort($cultivars, static fn (array $a, array $b): int => ($a['abbreviation'] === '') <=> ($b['abbreviation'] === ''));
+        $rooms = Rooms::all($pdo);
+        $sample = [
+            'name' => $cultivars[0]['name'] ?? 'Cultivar A',
+            'abbreviation' => $cultivars === [] ? 'CA' : (string) $cultivars[0]['abbreviation'],
+            'room' => $rooms[0]['name'] ?? 'GR1',
+            'grow' => $rooms === [] ? 1 : Grows::nextNumber($pdo, (int) $rooms[0]['id']),
+        ];
+        $gives = static fn (string $format): string => \Pistil\Batches::format($format, Clock::today(), $sample['name'], $sample['room'], $sample['grow'], $sample['abbreviation']);
+        $tokens = [];
+        foreach (\Pistil\Batches::TOKENS as $token => $meaning) {
+            $tokens[] = ['token' => $token, 'meaning' => $meaning, 'gives' => $gives($token)];
+        }
+        $cards = [];
+        foreach (array_keys(HaSensors::CARD_LOOKS) as $look) {
+            $cards[$look] = HaSensors::dashboardCard($look);
+        }
         View::page('settings', [
-            'example' => \Pistil\Batches::format(Settings::get($pdo, 'batch_format'), Clock::today(), 'Cultivar A', 'GR2', 4),
+            'example' => $gives(Settings::get($pdo, 'batch_format')),
+            'sample' => $sample,
+            'tokens' => $tokens,
+            'cards' => $cards,
             'title' => 'Settings',
             'nav' => 'settings',
             'settings' => Settings::all($pdo),
@@ -353,7 +376,6 @@ final class Pages
             'climateAt' => Settings::meta($pdo, 'ok_climate'),
             'climateError' => Settings::meta($pdo, 'error_climate', ''),
             'entities' => $entities,
-            'card' => HaSensors::dashboardCard(),
             'photos' => Photos::totals($pdo),
             'problems' => \Pistil\Log::recent(5, 'warning'),
             'dbBytes' => $dbBytes,
@@ -383,14 +405,7 @@ final class Pages
 
     public static function whatsNew(): void
     {
-        $file = dirname(__DIR__, 2) . '/CHANGELOG.md';
-        $changelog = is_file($file) ? (string) file_get_contents($file) : '';
-        if ($changelog === '') {
-            // Running from the repository on a dev PC
-            $file = dirname(__DIR__, 5) . '/CHANGELOG.md';
-            $changelog = is_file($file) ? (string) file_get_contents($file) : '';
-        }
-        View::page('whats_new', ['title' => "What's new", 'nav' => 'settings', 'changelog' => Markdown::simple($changelog)]);
+        View::page('whats_new', ['title' => "What's new", 'nav' => 'settings', 'changelog' => Markdown::simple(\Pistil\WhatsNew::changelog())]);
     }
 
     /** The message for ?ok=, with how many dates moved when that's given. */

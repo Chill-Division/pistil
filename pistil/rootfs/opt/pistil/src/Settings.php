@@ -18,6 +18,8 @@ final class Settings
         'flower_days' => '63',
         'dry_days' => '10',
         'plants_per_m2' => '9',
+        // Clones taken over the plants a grow needs, for any that don't make it
+        'clone_extra_pct' => '20',
         'fade_days' => '0',
         'defoliate_day' => '21',
         // What a new room starts with
@@ -26,7 +28,7 @@ final class Settings
         // something else
         'fade_label' => 'Athena Fade',
         // Batch IDs (src/Batches.php): the format, and which day's date it uses
-        'batch_format' => '{YY}{MM}{DD}-{cultivar}',
+        'batch_format' => '{YY}{MM}{DD}-{abbr}',
         'batch_date' => 'clone',
     ];
 

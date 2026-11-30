@@ -92,6 +92,13 @@ checkTrue('The dashboard card reads the upcoming entity', strpos($card, "state_a
 checkTrue('The dashboard card has no tabs (YAML would refuse it)', strpos($card, "\t") === false);
 check('The dashboard card starts as YAML should', substr($card, 0, 15), 'type: markdown
 ');
+check("It comes in Home Assistant's own look, and PISTIL's rose for a dark or light dashboard", array_keys(HaSensors::CARD_LOOKS), ['plain', 'rose-dark', 'rose-light']);
+checkTrue("Home Assistant's own look has its title and no colours", strpos($card, 'title: Coming up in PISTIL') !== false && strpos($card, '<font') === false);
+foreach (['rose-dark' => ['#F472B6', '#F4978E'], 'rose-light' => ['#BE185D', '#B42318']] as $look => [$rose, $late]) {
+    $rosy = HaSensors::dashboardCard($look);
+    check("The $look card uses PISTIL's rose, and its overdue red", [substr_count($rosy, $rose), substr_count($rosy, $late), strpos($rosy, '<ha-icon icon="mdi:flower-outline"></ha-icon>') !== false, strpos($rosy, "\t") === false, substr($rosy, 0, 15)],
+        [2, 1, true, true, "type: markdown\n"]);
+}
 
 // --- The background loop -----------------------------------------------------------------------
 $now = Clock::now()->getTimestamp();

@@ -73,7 +73,7 @@ $notInYet = in_array($stage['key'], ['planned', 'rooting'], true);
                     <tr>
                         <td class="cell-name"><?= e($gc['name']) ?></td>
                         <td data-label="Canopy" class="cell-nowrap"><?= e(Input::formatNumber((float) $gc['canopy_m2'])) ?> m²</td>
-                        <td data-label="Plants"><span class="no-wrap"><?= (int) $gc['plants'] ?> <small class="quiet">at <?= e(Input::formatNumber((float) $gc['plants_per_m2'])) ?> per m²</small></span></td>
+                        <td data-label="Plants"><span class="no-wrap"><?= (int) $gc['plants'] ?> <small class="quiet">at <?= e(Input::formatNumber((float) $gc['plants_per_m2'])) ?> per m²</small></span><br><small class="quiet no-wrap plant-clones"><?= e(plural((int) $gc['clones'], 'clone', 'clones')) ?>, <?= (int) $gc['clone_extra_pct'] ?>% extra</small></td>
                         <td data-label="Harvest" class="cell-nowrap"><?= $harvest ? e(Dates::shortWithYear($harvest['planned_date'], $today)) . ($harvest['done_at'] ? ' ' . icon('check', 'inline-icon') : '') : '' ?></td>
                     </tr>
                     <?php endforeach; ?>

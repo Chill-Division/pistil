@@ -154,7 +154,8 @@ function growDates(PDO $pdo, int $growId): array
 {
     $dates = [];
     foreach (Pistil\Checkpoints::forGrow($pdo, $growId) as $c) {
-        $dates[Pistil\Labels::checkpoint($c)] = $c['planned_date'] . ($c['done_at'] !== null ? ' (done)' : '');
+        // Labelled without the clone count, which tests of dates don't care about
+        $dates[Pistil\Labels::checkpoint(['clones' => 0] + $c)] = $c['planned_date'] . ($c['done_at'] !== null ? ' (done)' : '');
     }
     return $dates;
 }

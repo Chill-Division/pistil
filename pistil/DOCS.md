@@ -8,8 +8,8 @@ PISTIL stands for Planning, Images, Schedules, Timelines, Insights and Logs.
 
 1. Open PISTIL from the sidebar.
 2. Add your rooms. Give each its canopy in square metres and how many days it takes to clean and reset. Pick its light and its climate sensors from Home Assistant.
-3. Add your cultivars, with the beats each needs to hit. Days to root clones, preferred vege days, flower days, dry days, plants per m², days of Athena Fade, and extras like defoliating on flower day 21.
-4. Plan a grow. Pick the room and the cultivars, split the canopy between them, and press Show the dates to see every checkpoint before you plan it.
+3. Add your cultivars, with the beats each needs to hit. Days to root clones, preferred vege days, flower days, dry days, plants per m², extra clones, days of Athena Fade, and extras like defoliating on flower day 21. Give each a short abbreviation, like CA, if you'd like batch IDs to use it.
+4. Plan a grow. Pick the room and the cultivars, split the canopy between them, and press Show the dates to see every checkpoint before you plan it. Leave a cultivar's m² empty and it takes the rest of the room.
 
 From then on, the Today page shows what's due. Tap Done as you go.
 
@@ -23,13 +23,17 @@ Days count from the start of each stage. The transplant day is vege day 0 and th
 
 ## Batch IDs
 
-Each cultivar in a grow is a batch, with an ID like 261214-CultivarA, made of the date its clones are taken and the cultivar. Set your own format on the Settings page, using the date, the cultivar (in full, in capitals or as initials), the room and the grow's number. You can type a different ID for any batch on the plan form or on its grow's page.
+Each cultivar in a grow is a batch, with an ID like 261214-CA, made of the date its clones are taken and the cultivar's abbreviation (or its name, when it has none). Set your own format on the Settings page, which lists everything it can use with what each gives today. That's the date, the cultivar (its abbreviation, in full, in capitals or as initials), the room and the grow's number. You can type a different ID for any batch on the plan form or on its grow's page.
 
-Until a batch starts, its ID follows its date, so planned grows keep matching IDs when dates move. Once its clones are taken, or you type an ID, it stays as it is.
+Until a batch starts, its ID follows its date, the format and the cultivar's abbreviation, so planned grows keep matching IDs when dates move. Once its clones are taken, or you type an ID, it stays as it is.
+
+## Clones
+
+Each cultivar takes extra clones over the plants a grow needs, for any that don't make it. That's 20% unless you set it on the cultivar (Settings sets what new cultivars start with). A grow keeps the clones it was planned with, and its clone checkpoint says how many to take, like "Take 108 Cultivar A clones" for 90 plants.
 
 ## Photos
 
-Tap Add photo on a room or grow. On a phone it offers the camera or your photo library. Photos are shrunk on the phone to 2560 pixels on the long side before they're sent, and their location data is dropped. They're grouped by grow day on the grow's Photos page.
+Tap Add photo on a room or grow. On a phone it offers the camera or your photo library. Photos are shrunk on the phone to 1920 pixels on the long side, and the upload kept under 1 MB, before they're sent. Their location data is dropped. 1 MB is the limit many proxies in front of Home Assistant set, nginx's included. If a photo is still turned away, PISTIL says what answered and its log notes it. They're grouped by grow day on the grow's Photos page.
 
 ## Daily climate
 
@@ -44,7 +48,7 @@ PISTIL keeps these entities up to date in Home Assistant:
 - `sensor.pistil_upcoming`, with the checkpoints due in the next 30 days in its attributes
 - a `sensor.pistil_` entity for each room, saying where its grow is up to
 
-Settings in PISTIL has a ready-made Markdown card to paste into a dashboard. Home Assistant forgets these entities when it restarts, and PISTIL sends them again within five minutes.
+Settings in PISTIL has a ready-made Markdown card to paste into a dashboard, in Home Assistant's own look or in PISTIL's rose (one for a dark dashboard, one for a light one). Home Assistant forgets these entities when it restarts, and PISTIL sends them again within five minutes.
 
 ## If something goes wrong
 
@@ -52,7 +56,7 @@ PISTIL logs what goes wrong, both in its own log and in the app's Log tab in Hom
 
 ## Updates
 
-Update PISTIL whenever suits. Each version upgrades your data from any older one, however many versions you skipped, and keeps a copy of your database from just before the upgrade.
+Update PISTIL whenever suits. Each version upgrades your data from any older one, however many versions you skipped, and keeps a copy of your database from just before the upgrade. The first person to open PISTIL after an update sees what changed, once for everyone. Settings → What's new has the whole list.
 
 ## Backups
 

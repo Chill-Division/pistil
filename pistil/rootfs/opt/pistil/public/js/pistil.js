@@ -44,6 +44,30 @@
         return String(Math.round(value * 100) / 100);
     };
 
+    /**
+     * The clones to take for some plants, with a percentage more for any
+     * that don't make it, rounded up (the same sum as Cultivars::clones).
+     */
+    Pistil.clones = function (plants, extraPct) {
+        return Math.floor((plants * (100 + extraPct) + 99) / 100);
+    };
+
+    /**
+     * Split what's left of a room evenly, in tenths of a square metre, never
+     * more than there is (the same sum as Planner::shares). 19 between 3 is
+     * 6.4, 6.3 and 6.3.
+     */
+    Pistil.shares = function (left, count) {
+        var tenths = Math.max(0, Math.floor(left * 10 + 1e-6));
+        var each = Math.floor(tenths / count);
+        var over = tenths % count;
+        var shares = [];
+        for (var n = 0; n < count; n++) {
+            shares.push((each + (n < over ? 1 : 0)) / 10);
+        }
+        return shares;
+    };
+
     /** "1 plant", "54 plants" */
     Pistil.plural = function (count, one, many) {
         return count + ' ' + (count === 1 ? one : many);
@@ -235,8 +259,27 @@
             var canopy = option ? Pistil.number(option.getAttribute('data-canopy')) : null;
             var used = 0;
             var plants = 0;
+            var clones = 0;
             var longestVege = null;
             var parts = [];
+            // Cultivars with no m² share what the others leave of the room
+            // (Planner::draft does the same), shown in their empty boxes
+            var given = 0;
+            var fillers = [];
+            rows.forEach(function (row) {
+                var m2Field = row.querySelector('[data-plan-m2]');
+                if (!row.querySelector('[data-plan-cultivar]').value) {
+                    m2Field.placeholder = '';
+                } else if (m2Field.value.trim() === '') {
+                    fillers.push(row);
+                } else {
+                    given += Pistil.number(m2Field.value) || 0;
+                }
+            });
+            var shares = fillers.length > 0 && canopy !== null ? Pistil.shares(canopy - given, fillers.length) : [];
+            fillers.forEach(function (row, n) {
+                row.querySelector('[data-plan-m2]').placeholder = shares.length > 0 ? Pistil.formatNumber(shares[n]) : '';
+            });
             rows.forEach(function (row) {
                 var select = row.querySelector('[data-plan-cultivar]');
                 var m2Field = row.querySelector('[data-plan-m2]');
@@ -251,13 +294,16 @@
                 perField.placeholder = picked.getAttribute('data-per-m2');
                 var vegeDays = parseInt(picked.getAttribute('data-vege'), 10);
                 longestVege = longestVege === null ? vegeDays : Math.max(longestVege, vegeDays);
-                var m2 = Pistil.number(m2Field.value);
+                var fill = fillers.indexOf(row);
+                var m2 = fill === -1 ? Pistil.number(m2Field.value) : (shares.length > 0 ? shares[fill] : null);
                 var per = Pistil.number(perField.value === '' ? perField.placeholder : perField.value);
                 var count = Pistil.plants(m2, per);
-                out.textContent = m2 ? Pistil.plural(count, 'plant', 'plants') : '';
+                var cloneCount = Pistil.clones(count, parseInt(picked.getAttribute('data-extra-clones'), 10) || 0);
+                out.textContent = m2 ? Pistil.plural(count, 'plant', 'plants') + ', ' + Pistil.plural(cloneCount, 'clone', 'clones') : '';
                 if (m2 && m2 > 0) {
                     used += m2;
                     plants += count;
+                    clones += cloneCount;
                     parts.push({ name: picked.textContent, m2: m2, plants: count });
                 }
             });
@@ -297,7 +343,7 @@
             }
             if (total) {
                 var over = canopy !== null && used > canopy + 0.0001;
-                total.textContent = parts.length === 0 ? '' : Pistil.plural(plants, 'plant', 'plants') + ' on ' + Pistil.formatNumber(used) + (canopy !== null ? ' of ' + Pistil.formatNumber(canopy) : '') + ' m²' + (over ? '. That is more canopy than the room has.' : '.');
+                total.textContent = parts.length === 0 ? '' : Pistil.plural(plants, 'plant', 'plants') + ' on ' + Pistil.formatNumber(used) + (canopy !== null ? ' of ' + Pistil.formatNumber(canopy) : '') + ' m², from ' + Pistil.plural(clones, 'clone', 'clones') + (over ? '. That is more canopy than the room has.' : '.');
                 total.classList.toggle('is-late', over);
             }
         };
@@ -431,6 +477,57 @@
         });
 
         document.querySelectorAll('[data-plan-form]').forEach(setUpPlan);
+
+        // What's new after an update (src/WhatsNew.php): open it, fold long
+        // notes behind Show more, and however it's closed (Got it, Escape,
+        // tapping outside), it counts as seen for everyone here
+        var whatsNew = document.querySelector('[data-whats-new]');
+        if (whatsNew && typeof whatsNew.showModal === 'function') {
+            var notes = whatsNew.querySelector('[data-whats-new-notes]');
+            var more = whatsNew.querySelector('[data-whats-new-more]');
+            whatsNew.addEventListener('close', function () {
+                var body = new FormData();
+                var meta = document.querySelector('meta[name="pistil-token"]');
+                body.append('_token', meta ? meta.content : '');
+                body.append('version', whatsNew.getAttribute('data-version'));
+                fetch('?p=whats-new-seen', {
+                    method: 'POST',
+                    body: body,
+                    credentials: 'same-origin',
+                    headers: { Accept: 'application/json', 'X-Pistil-Fetch': '1' },
+                }).catch(function () { /* not saved: it shows again next time */ });
+                whatsNew.remove();
+            });
+            whatsNew.querySelector('[data-whats-new-close]').addEventListener('click', function () { whatsNew.close(); });
+            whatsNew.addEventListener('click', function (event) {
+                if (event.target === whatsNew) {
+                    whatsNew.close(); // tapped outside
+                }
+            });
+            more.addEventListener('click', function () {
+                notes.classList.remove('is-folded');
+                notes.classList.add('is-open');
+                more.hidden = true;
+            });
+            whatsNew.showModal();
+            if (notes.scrollHeight > notes.clientHeight + 8) {
+                notes.classList.add('is-folded');
+                more.hidden = false;
+            }
+        }
+
+        // The dashboard card's looks (Settings): show only the chosen one's card
+        var looks = document.querySelectorAll('[data-card-look]');
+        var showLook = function () {
+            var chosen = document.querySelector('[data-card-look]:checked');
+            document.querySelectorAll('[data-card-block]').forEach(function (block) {
+                block.hidden = chosen !== null && block.getAttribute('data-card-block') !== chosen.value;
+            });
+        };
+        looks.forEach(function (radio) { radio.addEventListener('change', showLook); });
+        if (looks.length > 0) {
+            showLook();
+        }
 
         document.querySelectorAll('[data-weeks]').forEach(function (field) {
             var out = field.parentElement.querySelector('[data-weeks-out]');

@@ -9,6 +9,7 @@ use Pistil\Config;
 use Pistil\Db;
 use Pistil\Log;
 use Pistil\UserError;
+use Pistil\WhatsNew;
 
 use const Pistil\VERSION;
 
@@ -48,6 +49,16 @@ final class App
             return;
         }
         View::share('token', Csrf::token($pdo));
+        View::share('whatsNew', null);
+        if (Http::method() !== 'POST' && !in_array($page, ['photo', 'logs-download'], true)) {
+            // After an update, the first page anyone opens shows what changed
+            // (pages only, not the photos and downloads they load)
+            try {
+                View::share('whatsNew', WhatsNew::toShow($pdo));
+            } catch (\Throwable $e) {
+                Log::exception($e, "What's new couldn't be worked out");
+            }
+        }
 
         try {
             if (Http::method() === 'POST') {

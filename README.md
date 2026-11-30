@@ -16,11 +16,11 @@ The name stands for Planning, Images, Schedules, Timelines, Insights and Logs.
 ## What it does
 
 - **Every checkpoint laid out.** Give each cultivar its beats (days to root clones, vege, flower and dry days, plants per m², days of Athena Fade, defoliation days) and PISTIL plans each grow's dates from them.
-- **More than one cultivar in a room.** Split a room's canopy between cultivars and PISTIL works out how many plants each needs. They flip together, and each is harvested on its own day. The room reset starts after the last harvest.
+- **More than one cultivar in a room.** Split a room's canopy between cultivars, or leave one's m² empty to fill the rest, and PISTIL works out how many plants each needs and how many clones to take, with extra for any that don't make it. They flip together, and each is harvested on its own day. The room reset starts after the last harvest.
 - **One grow after another.** Plan the next grow behind the one in the room. It goes in the day after the room reset, or on the reset's last day when both fit in one day, and its clones are dated to be rooted in time.
 - **Dates that move together.** Ran a 10-day vege instead of 8? PISTIL shows everything that hangs off the flip, in this grow and the next one in the room, and asks whether it moves too.
-- **What's due, wherever you are.** The Today page and your Home Assistant dashboard show what's overdue and coming up, like "In 3 days · Take Cultivar A clones for GR2". Tap Done as you walk the rooms.
-- **Batch IDs.** Each cultivar in a grow gets an ID like 261214-CultivarA, from a format you set, and you can change any of them.
+- **What's due, wherever you are.** The Today page and your Home Assistant dashboard (in PISTIL's rose, if you like) show what's overdue and coming up, like "In 3 days · Take 108 Cultivar A clones for GR2". Tap Done as you walk the rooms.
+- **Batch IDs.** Each cultivar in a grow gets an ID like 261214-CA, ending with the cultivar's abbreviation, from a format you set, and you can change any of them.
 - **Photos of every grow.** Taken on your phone, grouped by grow day, and kept for looking back.
 - **Each day's climate.** The average temperature, humidity, VPD and CO2 for every lights-on and lights-off period, from the room's sensors in Home Assistant.
 - **A log for when things go wrong.** Errors show a reference, and the log downloads in one tap for whoever looks after your setup.

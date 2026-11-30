@@ -92,7 +92,7 @@ php tests/capture_screenshots.php
 php tests/capture_screenshots.php --only=grow,settings   # just these
 ```
 
-It seeds the demo data in a scratch folder on a fixed day, runs the background loop against the Home Assistant stand-in, then screenshots each page 1280 pixels wide for a desktop and 390 wide for a phone, plus the Today and grow pages in the dark theme. It needs Chrome, Chromium or Edge (Windows Edge works from WSL), and takes about six minutes. With Python and Pillow installed, it shrinks the pictures to 256 colours. Add a new page to the list in the script, and to the walkthrough.
+It seeds the demo data in a scratch folder on a fixed day, runs the background loop against the Home Assistant stand-in, then screenshots each page 1280 pixels wide for a desktop and 390 wide for a phone, plus the Today and grow pages in the dark theme and the What's new pop-up. It needs Chrome, Chromium or Edge (Windows Edge works from WSL), and takes about six minutes. With Python and Pillow installed, it shrinks the pictures to 256 colours. Add a new page to the list in the script, and to the walkthrough.
 
 ### Logs
 

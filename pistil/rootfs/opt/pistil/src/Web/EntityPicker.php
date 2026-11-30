@@ -25,7 +25,7 @@ final class EntityPicker
             $item = [
                 'entity_id' => $entityId,
                 'name' => (string) ($attributes['friendly_name'] ?? $entityId),
-                'state' => (string) ($state['state'] ?? ''),
+                'state' => self::reading((string) ($state['state'] ?? '')),
                 'unit' => (string) ($attributes['unit_of_measurement'] ?? ''),
             ];
             foreach (self::kinds($entityId, $attributes) as $kind) {
@@ -39,6 +39,21 @@ final class EntityPicker
     }
 
     /** @return list<string> which lists an entity belongs in */
+    /**
+     * A reading as the room form shows it, so it's easy to tell the sensors
+     * apart. Home Assistant sends every digit it has (23.2322387695312), so
+     * a number with decimals is cut to one place (23.2). Whole numbers (912)
+     * and words (on, unavailable) stay as they are.
+     */
+    public static function reading(string $state): string
+    {
+        if (!is_numeric($state) || strpbrk($state, '.eE') === false) {
+            return $state;
+        }
+        // Adding 0.0 turns -0.0 (from something like -0.04) into a plain 0.0
+        return number_format(round((float) $state, 1) + 0.0, 1, '.', '');
+    }
+
     public static function kinds(string $entityId, array $attributes): array
     {
         $domain = strstr($entityId, '.', true);

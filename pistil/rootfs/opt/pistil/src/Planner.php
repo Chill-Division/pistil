@@ -29,10 +29,11 @@ final class Planner
      * go in on the day its reset finishes rather than the day after);
      * vege_days (blank takes the
      * longest preferred vege of the cultivars); rows (a list of cultivar_id,
-     * canopy_m2 and plants_per_m2); notes.
+     * canopy_m2 and plants_per_m2); notes. A row with no canopy_m2 takes
+     * the rest of the room (shared evenly when several are blank).
      *
      * @return array{errors: list<string>, room: ?array, after: ?array, start: string, start_date: string, same_day: bool,
-     *     vege_days: ?int, rows: list<array>, notes: string, checkpoints: list<array>, total_m2: float, plants: int}
+     *     vege_days: ?int, rows: list<array>, notes: string, checkpoints: list<array>, total_m2: float, plants: int, clones: int}
      */
     public static function draft(\PDO $pdo, array $input): array
     {
@@ -77,11 +78,14 @@ final class Planner
                 continue;
             }
             $seen[$cultivarId] = true;
-            $m2 = Input::number($raw['canopy_m2'] ?? '', 0, 10000);
+            // Left empty, the cultivar fills the rest of the room (worked out below)
+            $m2Text = trim((string) ($raw['canopy_m2'] ?? ''));
+            $fills = $m2Text === '';
+            $m2 = $fills ? null : Input::number($m2Text, 0, 10000);
             $perM2Text = trim((string) ($raw['plants_per_m2'] ?? ''));
             $perM2 = $perM2Text === '' ? (float) $cultivar['plants_per_m2'] : Input::number($perM2Text, 0, 100);
-            if ($m2 === null) {
-                $errors[] = 'Give ' . $cultivar['name'] . ' some of the canopy, in square metres.';
+            if (!$fills && $m2 === null) {
+                $errors[] = 'Give ' . $cultivar['name'] . ' some of the canopy, in square metres, or leave it empty to fill the rest of the room.';
             }
             if ($perM2 === null) {
                 $errors[] = 'Plants per m² for ' . $cultivar['name'] . ' needs to be a number more than 0.';
@@ -103,14 +107,38 @@ final class Planner
                 'batch_typed' => $typed,
                 'name' => $cultivar['name'],
                 'canopy_m2' => $m2,
+                'fills' => $fills,
                 'plants_per_m2' => $perM2,
-                'plants' => $m2 !== null && $perM2 !== null ? Cultivars::plants($m2, $perM2) : 0,
+                'clone_extra_pct' => (int) $cultivar['clone_extra_pct'],
+                'plants' => 0,
+                'clones' => 0,
                 'extras' => Cultivars::extras($pdo, $cultivarId),
             ];
         }
         if ($picked === 0) {
             $errors[] = 'Add at least one cultivar.';
         }
+
+        // Cultivars left without m² share what the others leave of the room
+        $fillers = array_keys(array_filter($rows, static fn (array $r): bool => $r['fills']));
+        if ($fillers !== [] && $room !== null) {
+            $given = array_sum(array_map(static fn (array $r): float => $r['fills'] ? 0.0 : (float) $r['canopy_m2'], $rows));
+            $shares = self::shares((float) $room['canopy_m2'] - $given, count($fillers));
+            foreach ($fillers as $n => $index) {
+                if ($shares[$n] <= 0) {
+                    $errors[] = $room['name'] . ' has no canopy left for ' . $rows[$index]['name'] . '. Give it some m², or give the others less.';
+                    continue;
+                }
+                $rows[$index]['canopy_m2'] = $shares[$n];
+            }
+        }
+        foreach ($rows as &$row) {
+            if ($row['canopy_m2'] !== null && $row['plants_per_m2'] !== null) {
+                $row['plants'] = Cultivars::plants((float) $row['canopy_m2'], (float) $row['plants_per_m2']);
+                $row['clones'] = Cultivars::clones($row['plants'], $row['clone_extra_pct']);
+            }
+        }
+        unset($row);
         $totalM2 = array_sum(array_map(static fn (array $r): float => (float) $r['canopy_m2'], $rows));
         if ($room !== null && $totalM2 > (float) $room['canopy_m2'] + 0.0001) {
             $errors[] = 'The cultivars take ' . Rooms::area($totalM2) . ', but ' . $room['name'] . ' only has ' . Rooms::area((float) $room['canopy_m2']) . ' of canopy.';
@@ -139,6 +167,7 @@ final class Planner
             'checkpoints' => [],
             'total_m2' => $totalM2,
             'plants' => array_sum(array_column($rows, 'plants')),
+            'clones' => array_sum(array_column($rows, 'clones')),
         ];
         if ($errors === []) {
             $draft['checkpoints'] = self::layOut($pdo, $draft);
@@ -152,6 +181,26 @@ final class Planner
      *
      * @throws UserError when the plan has something to fix
      */
+    /**
+     * Split $left square metres evenly between $count cultivars, in tenths
+     * of a square metre, so the shares never add up to more than the room
+     * has. The first ones take any tenth left over: 19 between 3 is 6.4,
+     * 6.3 and 6.3. Nothing left gives shares of 0.
+     *
+     * @return list<float>
+     */
+    public static function shares(float $left, int $count): array
+    {
+        $tenths = max(0, (int) floor($left * 10 + 1e-6));
+        $each = intdiv($tenths, $count);
+        $over = $tenths % $count;
+        $shares = [];
+        for ($n = 0; $n < $count; $n++) {
+            $shares[] = ($each + ($n < $over ? 1 : 0)) / 10.0;
+        }
+        return $shares;
+    }
+
     public static function save(\PDO $pdo, array $input, string $user): int
     {
         return Db::transaction($pdo, static function () use ($pdo, $input, $user): int {
@@ -187,6 +236,8 @@ final class Planner
                     'canopy_m2' => $row['canopy_m2'],
                     'plants_per_m2' => $row['plants_per_m2'],
                     'plants' => $row['plants'],
+                    'clone_extra_pct' => $row['clone_extra_pct'],
+                    'clones' => $row['clones'],
                     'rooting_days' => $c['rooting_days'],
                     'flower_days' => $c['flower_days'],
                     'dry_days' => $c['dry_days'],
@@ -302,7 +353,7 @@ final class Planner
                     $date = $c['planned_date'];
                 }
             }
-            $row['batch_id'] = Batches::unique($pdo, Batches::format($format, (string) $date, $row['name'], $draft['room']['name'], $number), null, $taken);
+            $row['batch_id'] = Batches::unique($pdo, Batches::format($format, (string) $date, $row['name'], $draft['room']['name'], $number, (string) ($row['cultivar']['abbreviation'] ?? '')), null, $taken);
             $row['batch_custom'] = 0;
             $taken[] = $row['batch_id'];
         }

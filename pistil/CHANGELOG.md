@@ -1,3 +1,14 @@
+## 0.2.0
+
+- **Cultivar abbreviations.** Give a cultivar a short name, like CA, and its batch IDs end with it, like 261214-CA. It's optional, and a cultivar without one keeps its name in the ID. Batches that haven't started pick up a new abbreviation straight away.
+- **Clones to take.** Each cultivar takes extra clones over the plants a grow needs, 20% unless you set it, for any that don't make it. The clone checkpoint says how many, like "Take 108 Cultivar A clones", on Today and on your dashboard.
+- **Fill the room.** Leave a cultivar's m² empty when you plan a grow and it takes the rest of the room, shared evenly with any others left empty.
+- **Batch ID options in view.** Settings lists everything a batch ID format can use, with what each gives today. The default format is now `{YY}{MM}{DD}-{abbr}`, and one you'd changed stays as it is.
+- **What's new.** After an update, PISTIL shows what changed, once for everyone.
+- **A rose dashboard card.** The card for your Home Assistant dashboard comes in PISTIL's rose too, for a dark or a light dashboard.
+- **Photos that get through.** Photos are drawn 1920 pixels on the long side and each upload is kept under 1 MB, so a proxy in front of Home Assistant doesn't turn them away. If something still does, PISTIL says what answered and notes it in its log.
+- Sensor readings on the room form show one decimal place, like 23.2 °C, and the lines between the sensors run the full width.
+
 ## 0.1.0
 
 The first version of PISTIL, the planner for your cultivation rooms.

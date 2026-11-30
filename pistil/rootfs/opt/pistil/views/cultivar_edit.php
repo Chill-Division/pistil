@@ -27,9 +27,15 @@ $field = static fn (string $key): string => e($cultivar[$key] ?? '');
 
     <section class="panel">
         <h2>The beats</h2>
-        <label>Name
-            <input type="text" name="name" value="<?= $field('name') ?>" maxlength="60" required autocomplete="off">
-        </label>
+        <div class="grid-fields grid-name">
+            <label>Name
+                <input type="text" name="name" value="<?= $field('name') ?>" maxlength="60" required autocomplete="off">
+            </label>
+            <label>Abbreviation <span class="quiet">(optional)</span>
+                <input type="text" name="abbreviation" value="<?= $field('abbreviation') ?>" maxlength="<?= Cultivars::ABBREVIATION_LENGTH ?>" autocomplete="off" spellcheck="false" placeholder="Like CA">
+                <small>Batch IDs end with it in place of the name, like 261214-CA.</small>
+            </label>
+        </div>
         <div class="grid-fields">
             <label>Days to root clones
                 <input type="number" name="rooting_days" value="<?= $field('rooting_days') ?>" min="0" max="120" required>
@@ -48,6 +54,10 @@ $field = static fn (string $key): string => e($cultivar[$key] ?? '');
             </label>
             <label>Plants per m²
                 <input type="text" inputmode="decimal" name="plants_per_m2" value="<?= $field('plants_per_m2') ?>" required>
+            </label>
+            <label>Extra clones (%)
+                <input type="number" name="clone_extra_pct" value="<?= $field('clone_extra_pct') ?>" min="0" max="200" required>
+                <small>Taken over the plants needed, for any that don't make it. 20% of 90 plants is 108 clones.</small>
             </label>
             <label><?= e($fadeLabel) ?> days
                 <input type="number" name="fade_days" value="<?= $field('fade_days') ?>" min="0" max="60" required>

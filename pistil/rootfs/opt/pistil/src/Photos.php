@@ -6,7 +6,7 @@ namespace Pistil;
 
 /**
  * Photos of a grow. The phone does the heavy lifting before upload
- * (js/photos.js): it shrinks the photo to 2560 pixels on the long side,
+ * (js/photos.js): it shrinks the photo to 1920 pixels on the long side,
  * makes a small thumbnail, and drops the location data. This class checks
  * what arrives really is a JPEG of a sensible size, files it under
  * /data/photos/<grow id>/ and serves it back.
@@ -20,7 +20,7 @@ final class Photos
     public const MAX_BYTES = 8 * 1024 * 1024;
     public const MAX_THUMB_BYTES = 512 * 1024;
 
-    /** The most pixels on a side. The phone sends 2560 and 480. */
+    /** The most pixels on a side. The phone sends 1920 (or fewer) and 480. */
     public const MAX_SIDE = 6000;
     public const MAX_THUMB_SIDE = 1024;
 

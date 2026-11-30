@@ -24,7 +24,7 @@ use Pistil\Input;
     <?php foreach ($cultivars as $c): ?>
     <article class="cultivar-card">
         <header>
-            <h3><a href="<?= e(url('cultivar-edit', ['id' => $c['id']])) ?>"><?= e($c['name']) ?></a></h3>
+            <h3><a href="<?= e(url('cultivar-edit', ['id' => $c['id']])) ?>"><?= e($c['name']) ?></a><?php if ($c['abbreviation'] !== ''): ?> <span class="abbr-chip" title="Its abbreviation, for batch IDs"><?= e($c['abbreviation']) ?></span><?php endif; ?></h3>
             <a class="btn-link" href="<?= e(url('cultivar-edit', ['id' => $c['id']])) ?>"><?= icon('pencil') ?>Edit</a>
         </header>
         <dl class="beats">
@@ -33,6 +33,7 @@ use Pistil\Input;
             <div><dt>Flower</dt><dd><?= e(Cultivars::daysAndWeeks((int) $c['flower_days'])) ?></dd></div>
             <div><dt>Dry</dt><dd><?= e(plural((int) $c['dry_days'], 'day', 'days')) ?></dd></div>
             <div><dt>Plants per m²</dt><dd><?= e(Input::formatNumber((float) $c['plants_per_m2'])) ?></dd></div>
+            <div><dt>Extra clones</dt><dd><?= (int) $c['clone_extra_pct'] ?>%</dd></div>
             <div><dt><?= e($fadeLabel) ?></dt><dd><?= (int) $c['fade_days'] > 0 ? e(plural((int) $c['fade_days'], 'day', 'days')) : 'None' ?></dd></div>
         </dl>
         <?php if ($extras[$c['id']] !== []): ?>

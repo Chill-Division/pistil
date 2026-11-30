@@ -93,11 +93,12 @@ $room(['name' => 'GR4', 'canopy_m2' => '10']);
 
 // --- Cultivars ----------------------------------------------------------------------
 $cultivar = static fn (array $values, array $extras): int => Cultivars::save($pdo, $values + ['notes' => ''], $extras, null);
-$a = $cultivar(['name' => 'Cultivar A', 'rooting_days' => '14', 'vege_days' => '10', 'flower_days' => '63', 'dry_days' => '10', 'plants_per_m2' => '9', 'fade_days' => '7'],
+// A to C have abbreviations (batch IDs end with them), D shows the name instead
+$a = $cultivar(['name' => 'Cultivar A', 'abbreviation' => 'CA', 'rooting_days' => '14', 'vege_days' => '10', 'flower_days' => '63', 'dry_days' => '10', 'plants_per_m2' => '9', 'fade_days' => '7'],
     [['name' => 'Defoliate', 'when' => 'flower_day', 'days' => '21'], ['name' => 'Second defoliation', 'when' => 'flower_day', 'days' => '42']]);
-$b = $cultivar(['name' => 'Cultivar B', 'rooting_days' => '12', 'vege_days' => '8', 'flower_days' => '56', 'dry_days' => '12', 'plants_per_m2' => '6', 'fade_days' => '0'],
+$b = $cultivar(['name' => 'Cultivar B', 'abbreviation' => 'CB', 'clone_extra_pct' => '15', 'rooting_days' => '12', 'vege_days' => '8', 'flower_days' => '56', 'dry_days' => '12', 'plants_per_m2' => '6', 'fade_days' => '0'],
     [['name' => 'Defoliate', 'when' => 'flower_day', 'days' => '21']]);
-$c = $cultivar(['name' => 'Cultivar C', 'rooting_days' => '14', 'vege_days' => '14', 'flower_days' => '70', 'dry_days' => '10', 'plants_per_m2' => '4', 'fade_days' => '10'],
+$c = $cultivar(['name' => 'Cultivar C', 'abbreviation' => 'CC', 'rooting_days' => '14', 'vege_days' => '14', 'flower_days' => '70', 'dry_days' => '10', 'plants_per_m2' => '4', 'fade_days' => '10'],
     [['name' => 'Lollipop', 'when' => 'vege_day', 'days' => '7'], ['name' => 'Defoliate', 'when' => 'flower_day', 'days' => '21'], ['name' => 'Check trichomes', 'when' => 'before_harvest', 'days' => '5']]);
 $cultivar(['name' => 'Cultivar D', 'rooting_days' => '14', 'vege_days' => '10', 'flower_days' => '60', 'dry_days' => '10', 'plants_per_m2' => '9', 'fade_days' => '7'],
     [['name' => 'Defoliate', 'when' => 'flower_day', 'days' => '21']]);

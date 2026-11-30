@@ -14,7 +14,7 @@ namespace Pistil;
  */
 final class Checkpoints
 {
-    private const SELECT = 'SELECT c.*, gc.name AS cultivar_name, gc.batch_id, g.code AS grow_code, g.room_id,
+    private const SELECT = 'SELECT c.*, gc.name AS cultivar_name, gc.batch_id, gc.clones, g.code AS grow_code, g.room_id,
             g.cancelled_at, r.name AS room_name, r.sort_order AS room_order
        FROM checkpoints c
        JOIN grows g ON g.id = c.grow_id

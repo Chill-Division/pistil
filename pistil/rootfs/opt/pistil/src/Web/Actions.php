@@ -13,6 +13,7 @@ use Pistil\Grows;
 use Pistil\HaSensors;
 use Pistil\HomeAssistant;
 use Pistil\Input;
+use Pistil\Log;
 use Pistil\Photos;
 use Pistil\Planner;
 use Pistil\Rooms;
@@ -96,6 +97,20 @@ final class Actions
             case 'photo-upload':
                 self::photoUpload($pdo, $user);
                 return; // answers with JSON, and changes nothing Home Assistant shows
+            case 'whats-new-seen':
+                // js/pistil.js: the What's new pop-up was closed, so it's seen, for everyone here
+                Http::json(['ok' => \Pistil\WhatsNew::markSeen($pdo, Http::post('version'))]);
+                return;
+            case 'photo-upload-failed':
+                // js/photos.js: a photo was turned away before it reached PISTIL
+                $status = Http::postInt('status');
+                Log::warning("A photo from a phone didn't reach PISTIL. Something on the way answered " . $status . '.', [
+                    'answered' => trim($status . ' ' . substr(preg_replace('/[^A-Za-z0-9 .,()-]/', '', Http::post('status_text')) ?? '', 0, 60)),
+                    'bytes' => Http::postInt('bytes'),
+                    'seconds' => Http::postInt('seconds'),
+                ]);
+                Http::json(['ok' => true]);
+                return;
             case 'photo-caption':
                 Photos::setCaption($pdo, Http::postInt('id'), Http::post('caption'));
                 Http::redirect(Http::withMessage(Http::back(url('today')), 'caption'));
@@ -139,7 +154,7 @@ final class Actions
     private static function cultivarSave(\PDO $pdo): void
     {
         $id = Http::postInt('id');
-        $fields = ['name', 'notes', 'rooting_days', 'vege_days', 'flower_days', 'dry_days', 'plants_per_m2', 'fade_days'];
+        $fields = ['name', 'abbreviation', 'notes', 'rooting_days', 'vege_days', 'flower_days', 'dry_days', 'plants_per_m2', 'clone_extra_pct', 'fade_days'];
         $values = array_intersect_key($_POST, array_flip($fields));
         $extras = array_values(array_filter(Http::postArray('extras'), 'is_array'));
         try {
@@ -313,6 +328,12 @@ final class Actions
             $errors[] = 'Plants per m² needs to be a number more than 0.';
         } else {
             $clean['plants_per_m2'] = Input::formatNumber($perM2);
+        }
+        $extraClones = Input::int(Http::post('clone_extra_pct'), 0, 200);
+        if ($extraClones === null) {
+            $errors[] = 'Extra clones needs to be a whole number from 0 to 200 percent.';
+        } else {
+            $clean['clone_extra_pct'] = (string) $extraClones;
         }
         $fade = Input::text(Http::post('fade_label'), 40);
         if ($fade === '') {

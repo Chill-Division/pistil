@@ -42,11 +42,19 @@ $when = static function (?string $stamp): string {
         <?php endforeach; ?>
     </ul>
     <h3>A card for your dashboard</h3>
-    <p class="section-intro">In Home Assistant, edit a dashboard, add a card, pick Manual and paste this in. It lists what's coming up, like "In 3 days · Take Cultivar A clones for GR2". For each room, a Tile or Entities card with its <code>sensor.pistil_</code> entity shows where it's up to.</p>
-    <div class="code-block">
-        <pre id="dashboard-card"><?= e($card) ?></pre>
-        <button type="button" class="btn-outline btn-sm" data-copy="dashboard-card"><?= icon('copy') ?>Copy</button>
+    <p class="section-intro">In Home Assistant, edit a dashboard, add a card, pick Manual and paste this in. It lists what's coming up, like "In 3 days · Take 108 Cultivar A clones for GR2". For each room, a Tile or Entities card with its <code>sensor.pistil_</code> entity shows where it's up to.</p>
+    <fieldset class="card-looks">
+        <legend>Its look</legend>
+        <?php foreach (\Pistil\HaSensors::CARD_LOOKS as $look => $label): ?>
+        <label class="radio-row"><input type="radio" name="card_look" value="<?= e($look) ?>" data-card-look<?= $look === 'plain' ? ' checked' : '' ?>><span><?= e($label) ?></span></label>
+        <?php endforeach; ?>
+    </fieldset>
+    <?php foreach ($cards as $look => $yaml): ?>
+    <div class="code-block" data-card-block="<?= e($look) ?>">
+        <pre id="dashboard-card-<?= e($look) ?>"><?= e($yaml) ?></pre>
+        <button type="button" class="btn-outline btn-sm" data-copy="dashboard-card-<?= e($look) ?>"><?= icon('copy') ?>Copy</button>
     </div>
+    <?php endforeach; ?>
     <?php if ($connected): ?>
     <form method="post" action="<?= e(url('ha-push')) ?>">
         <?= token_field() ?>
@@ -66,6 +74,7 @@ $when = static function (?string $stamp): string {
             <label>Flower days<input type="number" name="flower_days" value="<?= e($settings['flower_days']) ?>" min="1" max="180" required></label>
             <label>Dry days<input type="number" name="dry_days" value="<?= e($settings['dry_days']) ?>" min="0" max="120" required></label>
             <label>Plants per m²<input type="text" inputmode="decimal" name="plants_per_m2" value="<?= e($settings['plants_per_m2']) ?>" required></label>
+            <label>Extra clones (%)<input type="number" name="clone_extra_pct" value="<?= e($settings['clone_extra_pct']) ?>" min="0" max="200" required></label>
             <label><?= e($settings['fade_label']) ?> days<input type="number" name="fade_days" value="<?= e($settings['fade_days']) ?>" min="0" max="60" required></label>
             <label>Defoliate on flower day<input type="number" name="defoliate_day" value="<?= e($settings['defoliate_day']) ?>" min="0" max="180" required></label>
             <label>Room reset days<input type="number" name="reset_days" value="<?= e($settings['reset_days']) ?>" min="0" max="60" required></label>
@@ -80,7 +89,7 @@ $when = static function (?string $stamp): string {
         <div class="grid-fields">
             <label>Format
                 <input type="text" name="batch_format" value="<?= e($settings['batch_format']) ?>" maxlength="80" required spellcheck="false" autocomplete="off">
-                <small>Today, Cultivar A in GR2 would be <strong><?= e($example) ?></strong></small>
+                <small>Today, <?= e($sample['name']) ?> in <?= e($sample['room']) ?> would be <strong><?= e($example) ?></strong></small>
             </label>
             <label>The date in it is
                 <select name="batch_date">
@@ -90,17 +99,17 @@ $when = static function (?string $stamp): string {
                 </select>
             </label>
         </div>
-        <details class="token-help">
-            <summary>What the format can use</summary>
+        <div class="hint-box" id="batch-options">
+            <p class="hint-title"><?= icon('info') ?>What a batch ID can use, and what each gives today for <?= e($sample['name']) ?><?= $sample['abbreviation'] !== '' ? ' (' . e($sample['abbreviation']) . ')' : '' ?> in <?= e($sample['room']) ?></p>
             <table class="token-table">
                 <tbody>
-                    <?php foreach (\Pistil\Batches::TOKENS as $token => $meaning): ?>
-                    <tr><td><code><?= e($token) ?></code></td><td><?= e($meaning) ?></td></tr>
+                    <?php foreach ($tokens as $token): ?>
+                    <tr><td><code><?= e($token['token']) ?></code></td><td><?= e($token['meaning']) ?></td><td class="token-gives"><?= e($token['gives']) ?></td></tr>
                     <?php endforeach; ?>
                 </tbody>
             </table>
-            <p class="quiet">Anything else is kept as typed. Spaces and most symbols are left out of IDs, but full stops, slashes, hyphens and underscores stay.</p>
-        </details>
+            <p class="quiet">Anything else is kept as typed. Spaces and most symbols are left out of IDs, but full stops, slashes, hyphens and underscores stay. Give a cultivar an abbreviation on its page.</p>
+        </div>
         <button type="submit">Save settings</button>
     </form>
 </section>

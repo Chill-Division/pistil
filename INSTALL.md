@@ -24,9 +24,9 @@ PISTIL is in the sidebar once it starts. The app's Documentation tab covers usin
 
 1. **Settings.** Check what new cultivars and rooms start with (their days, plants per m², reset days and what your fade is called), and the batch ID format.
 2. **Rooms.** Add each room with its canopy in square metres and how many days it takes to clean and reset. Pick its light, or set the times its lights come on, and its temperature, humidity, VPD and CO2 sensors.
-3. **Cultivars.** Add each cultivar's beats. Days to root clones, vege, flower and dry days, plants per m², days of Athena Fade, and extra checkpoints like defoliating on flower day 21.
-4. **Plan a grow.** Pick the room, when it goes in and the cultivars, and split the canopy between them. Show the dates to check them, then plan it.
-5. **Your dashboard.** Settings in PISTIL has a ready-made card. Copy it, then in Home Assistant edit a dashboard, add a card, pick Manual and paste it in.
+3. **Cultivars.** Add each cultivar's beats. Days to root clones, vege, flower and dry days, plants per m², extra clones, days of Athena Fade, and extra checkpoints like defoliating on flower day 21. Give it an abbreviation, like CA, for its batch IDs.
+4. **Plan a grow.** Pick the room, when it goes in and the cultivars, and split the canopy between them (a cultivar left empty fills the rest). Show the dates to check them, then plan it.
+5. **Your dashboard.** Settings in PISTIL has a ready-made card, in Home Assistant's own look or PISTIL's rose. Copy it, then in Home Assistant edit a dashboard, add a card, pick Manual and paste it in.
 
 ## Updates
 
@@ -43,6 +43,10 @@ Uninstalling PISTIL deletes everything it kept, with every room, grow, photo and
 ## Your network
 
 PISTIL opens no ports. Only Home Assistant can reach it, and Home Assistant tells it who's using it, so it has no logins of its own. It talks to Home Assistant and nothing else, and nothing it shows comes from the internet.
+
+## Photos from outside the facility
+
+If you reach Home Assistant through a proxy or tunnel of your own, check it lets uploads of 1 MB through (nginx's default). PISTIL keeps each photo upload under that. If a photo is still turned away, PISTIL says what answered (like 413) and notes it in its log.
 
 ## If something goes wrong
 

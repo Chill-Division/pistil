@@ -131,19 +131,52 @@ final class HaSensors
         return trim((string) preg_replace('/[^a-z0-9]+/', '_', $text), '_');
     }
 
+    /** The looks the Settings page offers for the dashboard card. */
+    public const CARD_LOOKS = [
+        'plain' => "Home Assistant's own",
+        'rose-dark' => "PISTIL's rose, for a dark dashboard",
+        'rose-light' => "PISTIL's rose, for a light dashboard",
+    ];
+
+    /**
+     * PISTIL's rose and its overdue red, as the app uses them in each theme
+     * (css/pistil.css). A Markdown card can't tell which theme it's shown
+     * in, so there's one card for each.
+     */
+    private const CARD_COLOURS = [
+        'rose-dark' => ['rose' => '#F472B6', 'late' => '#F4978E'],
+        'rose-light' => ['rose' => '#BE185D', 'late' => '#B42318'],
+    ];
+
     /**
      * The ready-made card for a dashboard (Settings page): a Markdown card
-     * listing what's coming up. Needs nothing installed.
+     * listing what's coming up. Needs nothing installed. The rose looks use
+     * <font color> and <ha-icon>, which Home Assistant's Markdown card
+     * allows, so they need nothing installed either.
      */
-    public static function dashboardCard(): string
+    public static function dashboardCard(string $look = 'plain'): string
     {
-        return <<<'YAML'
+        if (!isset(self::CARD_COLOURS[$look])) {
+            return <<<'YAML'
+                type: markdown
+                title: Coming up in PISTIL
+                content: |-
+                  {%- set items = state_attr('sensor.pistil_upcoming', 'checkpoints') or [] %}
+                  {%- for c in items[:8] %}
+                  - **{{ c.when }}** · {{ c.label }}
+                  {%- else %}
+                  Nothing due in the next 30 days.
+                  {%- endfor %}
+                YAML;
+        }
+        ['rose' => $rose, 'late' => $late] = self::CARD_COLOURS[$look];
+        return <<<YAML
             type: markdown
-            title: Coming up in PISTIL
             content: |-
               {%- set items = state_attr('sensor.pistil_upcoming', 'checkpoints') or [] %}
+              ### <font color="$rose"><ha-icon icon="mdi:flower-outline"></ha-icon> Coming up in PISTIL</font>
               {%- for c in items[:8] %}
-              - **{{ c.when }}** · {{ c.label }}
+              - <font color="{{ '$late' if c.days < 0 else '$rose' }}">**{{ c.when }}**</font> · {{ c.label }}
               {%- else %}
               Nothing due in the next 30 days.
               {%- endfor %}

@@ -31,7 +31,7 @@ namespace Pistil;
 final class Schema
 {
     /** The step a fully up to date database is on. Keep it the last key of steps(). */
-    public const LATEST = 1;
+    public const LATEST = 2;
 
     /** Copies of the database kept from before upgrades, newest first. */
     public const KEEP_COPIES = 3;
@@ -45,6 +45,7 @@ final class Schema
     {
         return [
             1 => static fn (\PDO $pdo) => self::step1($pdo),
+            2 => static fn (\PDO $pdo) => self::step2($pdo),
         ];
     }
 
@@ -363,5 +364,28 @@ final class Schema
             ) STRICT;
             CREATE INDEX events_grow ON events (grow_id, at);
             SQL);
+    }
+
+    /**
+     * 0.2.0:
+     * - Each cultivar can have an abbreviation (CA for Cultivar A, say), and
+     *   the batch ID's default ends with it rather than the whole name. Batch
+     *   IDs read it from the cultivar ({abbr} in Batches::format), and a
+     *   cultivar with none still gives its name, so no ID changes here.
+     * - Each cultivar takes extra clones over the plants a grow needs, 20%
+     *   unless set, for any that don't make it. A grow keeps its own copy of
+     *   the percentage, and how many clones that makes, rounded up.
+     */
+    private static function step2(\PDO $pdo): void
+    {
+        $pdo->exec("ALTER TABLE cultivars ADD COLUMN abbreviation TEXT NOT NULL DEFAULT ''");
+        $pdo->exec('ALTER TABLE cultivars ADD COLUMN clone_extra_pct INTEGER NOT NULL DEFAULT 20 CHECK (clone_extra_pct BETWEEN 0 AND 200)');
+        $pdo->exec('ALTER TABLE grow_cultivars ADD COLUMN clone_extra_pct INTEGER NOT NULL DEFAULT 20 CHECK (clone_extra_pct BETWEEN 0 AND 200)');
+        $pdo->exec('ALTER TABLE grow_cultivars ADD COLUMN clones INTEGER NOT NULL DEFAULT 0 CHECK (clones >= 0)');
+        // Grows planned before this get the clones their plants need, plus 20%
+        $pdo->exec('UPDATE grow_cultivars SET clones = (plants * (100 + clone_extra_pct) + 99) / 100');
+        // A format saved as the old default moves to the new one. One that
+        // was changed in Settings stays as it is.
+        $pdo->exec("UPDATE settings SET value = '{YY}{MM}{DD}-{abbr}' WHERE key = 'batch_format' AND value = '{YY}{MM}{DD}-{cultivar}'");
     }
 }

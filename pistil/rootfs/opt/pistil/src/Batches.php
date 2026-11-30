@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Pistil;
 
 /**
- * Batch IDs. Each cultivar in a grow is a batch, with an ID like
- * 261214-CultivarA, made from a format set on the Settings page.
+ * Batch IDs. Each cultivar in a grow is a batch, with an ID like 261214-CA,
+ * made from a format set on the Settings page. The default ends with the
+ * cultivar's abbreviation, or its name when it has none.
  *
  * The rules:
  * - A new batch's ID comes from the format and its date: the day its clones
@@ -14,7 +15,7 @@ namespace Pistil;
  * - Until the batch starts (its clones are taken, or it goes into the room
  *   if that comes first), the ID follows the date, so a planned grow whose
  *   dates move keeps a matching ID. Changing the format or the date in
- *   Settings moves these planned IDs too.
+ *   Settings, or a cultivar's abbreviation, moves these planned IDs too.
  * - Once the batch has started, or someone types an ID, it never changes by
  *   itself. A typed ID can be handed back to the format.
  * - IDs are unique, whatever their capitals. A made-up ID that's taken gets
@@ -22,18 +23,19 @@ namespace Pistil;
  */
 final class Batches
 {
-    /** What a format can use, as the Settings page lists them. */
+    /** What a format can use. The Settings page lists them, with what each gives today. */
     public const TOKENS = [
-        '{YY}' => 'year, like 26',
-        '{YYYY}' => 'year, like 2026',
-        '{MM}' => 'month, like 12',
-        '{DD}' => 'day, like 14',
-        '{YYMMDD}' => 'the date, like 261214',
-        '{cultivar}' => 'cultivar, like CultivarA',
-        '{CULTIVAR}' => 'cultivar in capitals, like CULTIVARA',
-        '{initials}' => "cultivar's initials, like CA",
-        '{room}' => 'room, like GR2',
-        '{grow}' => "the grow's number in its room, like 4",
+        '{YY}' => 'The year, in two digits',
+        '{YYYY}' => 'The year, in full',
+        '{MM}' => 'The month',
+        '{DD}' => 'The day',
+        '{YYMMDD}' => 'The whole date',
+        '{abbr}' => "The cultivar's abbreviation, or its name if it has none",
+        '{cultivar}' => "The cultivar's name",
+        '{CULTIVAR}' => "The cultivar's name in capitals",
+        '{initials}' => "The cultivar's initials",
+        '{room}' => 'The room',
+        '{grow}' => "The grow's number in its room",
     ];
 
     /** Which day's date the format uses. */
@@ -49,8 +51,9 @@ final class Batches
      * left out, and macrons become plain letters (Kūmara is Kumara).
      *
      * @param string $date Y-m-d
+     * @param string $abbreviation the cultivar's, or '' when it has none
      */
-    public static function format(string $format, string $date, string $cultivar, string $room, int $growNumber): string
+    public static function format(string $format, string $date, string $cultivar, string $room, int $growNumber, string $abbreviation = ''): string
     {
         [$year, $month, $day] = explode('-', $date);
         $id = strtr($format, [
@@ -59,6 +62,7 @@ final class Batches
             '{YY}' => substr($year, 2),
             '{MM}' => $month,
             '{DD}' => $day,
+            '{abbr}' => self::squash(trim($abbreviation) !== '' ? $abbreviation : $cultivar),
             '{cultivar}' => self::squash($cultivar),
             '{CULTIVAR}' => strtoupper(self::squash($cultivar)),
             '{initials}' => self::initials($cultivar),
@@ -74,7 +78,7 @@ final class Batches
     public static function checkFormat(string $format): ?string
     {
         if (trim($format) === '') {
-            return 'Give the batch ID a format, like {YY}{MM}{DD}-{cultivar}.';
+            return 'Give the batch ID a format, like {YY}{MM}{DD}-{abbr}.';
         }
         if (strlen($format) > 80) {
             return 'Keep the batch ID format under 80 characters.';
@@ -212,9 +216,11 @@ final class Batches
     {
         $format = Settings::get($pdo, 'batch_format');
         $which = Settings::get($pdo, 'batch_date');
-        $sql = 'SELECT gc.*, g.room_id, g.number, r.name AS room_name FROM grow_cultivars gc
+        // The abbreviation comes from the cultivar as it is now, like the format
+        $sql = "SELECT gc.*, g.room_id, g.number, r.name AS room_name, COALESCE(c.abbreviation, '') AS abbreviation FROM grow_cultivars gc
                   JOIN grows g ON g.id = gc.grow_id JOIN rooms r ON r.id = g.room_id
-                 WHERE gc.batch_custom = 0 AND g.cancelled_at IS NULL';
+                  LEFT JOIN cultivars c ON c.id = gc.cultivar_id
+                 WHERE gc.batch_custom = 0 AND g.cancelled_at IS NULL";
         $params = [];
         if ($roomId !== null) {
             $sql .= ' AND g.room_id = ?';
@@ -229,7 +235,7 @@ final class Batches
             if ($dated === null || (self::started($checkpoints[$growId], (int) $batch['id']) && (int) $batch['id'] !== $handedBack)) {
                 continue; // started: its ID is fixed now
             }
-            $wanted = self::format($format, $dated['planned_date'], $batch['name'], $batch['room_name'], (int) $batch['number']);
+            $wanted = self::format($format, $dated['planned_date'], $batch['name'], $batch['room_name'], (int) $batch['number'], (string) $batch['abbreviation']);
             if (strcasecmp($wanted, (string) $batch['batch_id']) === 0 || preg_match('/^' . preg_quote($wanted, '/') . '-\d+$/i', (string) $batch['batch_id'])) {
                 continue; // already right (or right with a -2 because another batch has it)
             }

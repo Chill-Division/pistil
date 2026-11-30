@@ -13,6 +13,7 @@ require __DIR__ . '/../lib/harness.php';
 use Pistil\Checkpoints;
 use Pistil\Cultivars;
 use Pistil\Dates;
+use Pistil\Db;
 use Pistil\Grows;
 use Pistil\Labels;
 use Pistil\Planner;
@@ -88,7 +89,7 @@ $harvestA = checkpointOf($pdo, $grow1, 'harvest', 'Cultivar A')['planned_date'];
 at(Dates::addDays($harvestA, -15));
 $clones = checkpointOf($pdo, $grow2, 'clone');
 check('Harvest in 15 days and a 2-day reset: take the next clones in 4 days', Dates::relative($clones['planned_date'], Pistil\Clock::today()), 'In 4 days');
-check('and the dashboard line says so', Labels::checkpoint($clones, true), 'Take Cultivar A clones for GR2');
+check('and the dashboard line says how many to take, 20% over the 90 plants', Labels::checkpoint($clones, true), 'Take 108 Cultivar A clones for GR2');
 $room4 = makeRoom($pdo, ['name' => 'GR4']);
 $first4 = planGrow($pdo, ['room_id' => $room4, 'start' => 'date', 'start_date' => '2026-12-01', 'rows' => [['cultivar_id' => $a, 'canopy_m2' => '10']]]);
 $next4 = planGrow($pdo, ['room_id' => $room4, 'start' => 'after', 'same_day' => true, 'rows' => [['cultivar_id' => $a, 'canopy_m2' => '10']]]);
@@ -119,7 +120,27 @@ check('Too much canopy', $errors(['room_id' => $room, 'start' => 'after', 'rows'
 check('Exactly the room canopy is fine', $errors(['room_id' => $room, 'start' => 'after', 'rows' => [['cultivar_id' => $a, 'canopy_m2' => '7.5'], ['cultivar_id' => $b, 'canopy_m2' => '2.5']]]), []);
 check('The same cultivar twice', $errors(['room_id' => $room, 'start' => 'after', 'rows' => [['cultivar_id' => $a, 'canopy_m2' => '2'], ['cultivar_id' => $a, 'canopy_m2' => '2']]]),
     ['Cultivar A is in the plan twice. Give it one row with all its canopy.']);
-check('No canopy for a cultivar', $errors(['room_id' => $room, 'start' => 'after', 'rows' => [['cultivar_id' => $a, 'canopy_m2' => '']]]), ['Give Cultivar A some of the canopy, in square metres.']);
+check('Canopy that is not a number', $errors(['room_id' => $room, 'start' => 'after', 'rows' => [['cultivar_id' => $a, 'canopy_m2' => 'lots']]]),
+    ['Give Cultivar A some of the canopy, in square metres, or leave it empty to fill the rest of the room.']);
+
+// --- A cultivar left without m² fills the rest of the room ---------------------------------------
+$drafted = static fn (array $rows): array => Planner::draft($pdo, ['room_id' => $room, 'start' => 'after', 'rows' => $rows]);
+$one = $drafted([['cultivar_id' => $a, 'canopy_m2' => '']]);
+check('Left empty, one cultivar fills the whole room', [$one['errors'], $one['rows'][0]['canopy_m2'], $one['total_m2']], [[], 10.0, 10.0]);
+check('Next to one with m², it takes what is left', array_column($drafted([['cultivar_id' => $a, 'canopy_m2' => '6'], ['cultivar_id' => $b, 'canopy_m2' => '']])['rows'], 'canopy_m2'), [6.0, 4.0]);
+check('Two left empty share it evenly', array_column($drafted([['cultivar_id' => $a, 'canopy_m2' => ''], ['cultivar_id' => $b, 'canopy_m2' => '']])['rows'], 'canopy_m2'), [5.0, 5.0]);
+check('Shares go in tenths and never add up to more than the room', [Planner::shares(19, 3), Planner::shares(9.25, 2), Planner::shares(0, 2)], [[6.4, 6.3, 6.3], [4.6, 4.6], [0.0, 0.0]]);
+check('With the room already full there is nothing to fill', $errors(['room_id' => $room, 'start' => 'after', 'rows' => [['cultivar_id' => $a, 'canopy_m2' => '10'], ['cultivar_id' => $b, 'canopy_m2' => '']]]),
+    ['GR2 has no canopy left for Cultivar B. Give it some m², or give the others less.']);
+$filled = planGrow($pdo, ['room_id' => $room3, 'start' => 'date', 'start_date' => '2027-06-01', 'rows' => [['cultivar_id' => $b, 'canopy_m2' => '']]]);
+check('and it saves with the share it was given', Db::value($pdo, 'SELECT canopy_m2 FROM grow_cultivars WHERE grow_id = ?', [$filled]), (float) Db::value($pdo, 'SELECT canopy_m2 FROM rooms WHERE id = ?', [$room3]));
+
+// --- Clones: what the plants need, plus the cultivar's extra ---------------------------------------
+check('90 plants and 20% more is 108 clones', Cultivars::clones(90, 20), 108);
+check('A part clone rounds up', Cultivars::clones(32, 20), 39);
+check('With no extra it is just the plants', Cultivars::clones(54, 0), 54);
+$counted = $drafted([['cultivar_id' => $a, 'canopy_m2' => '10']]);
+check('A plan counts each cultivar\'s clones (Cultivar A takes 20% extra unless set)', [$counted['rows'][0]['plants'], $counted['rows'][0]['clone_extra_pct'], $counted['rows'][0]['clones'], $counted['clones']], [90, 20, 108, 108]);
 check('Zero plants per m²', $errors(['room_id' => $room, 'start' => 'after', 'rows' => [['cultivar_id' => $a, 'canopy_m2' => '2', 'plants_per_m2' => '0']]]),
     ['Plants per m² for Cultivar A needs to be a number more than 0.']);
 check('A bad vege length', $errors(['room_id' => $room, 'start' => 'after', 'vege_days' => 'ten', 'rows' => [['cultivar_id' => $a, 'canopy_m2' => '2']]]), ['Vege days needs to be a whole number from 0 to 180.']);

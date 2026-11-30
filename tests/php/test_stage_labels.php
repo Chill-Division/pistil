@@ -50,6 +50,8 @@ check('Cancelled beats everything', Stage::of(['cancelled_at' => '2026-12-01T00:
 $l = static fn (string $kind, ?string $cultivar, bool $withRoom, string $name = ''): string => Labels::checkpoint(['kind' => $kind, 'name' => $name, 'cultivar_name' => $cultivar, 'room_name' => 'GR2'], $withRoom);
 check('Clones on the grow page', $l('clone', 'Cultivar A', false), 'Take Cultivar A clones');
 check('Clones on the dashboard (the example from the brief)', $l('clone', 'Cultivar A', true), 'Take Cultivar A clones for GR2');
+check('With how many to take', Labels::checkpoint(['kind' => 'clone', 'name' => '', 'cultivar_name' => 'Cultivar A', 'room_name' => 'GR1', 'clones' => 108], true), 'Take 108 Cultivar A clones for GR1');
+check('and on the grow page', Labels::checkpoint(['kind' => 'clone', 'name' => '', 'cultivar_name' => 'Cultivar A', 'room_name' => 'GR1', 'clones' => 108], false), 'Take 108 Cultivar A clones');
 check('Transplant always names the room', $l('transplant', null, false), 'Transplant into GR2');
 check('Flip on the grow page', $l('flip', null, false), 'Flip to flower');
 check('Flip on the dashboard', $l('flip', null, true), 'Flip GR2 to flower');

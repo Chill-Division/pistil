@@ -97,6 +97,10 @@ if (is_file($v010)) {
     check('0.1.0: its photo is still filed against its grow', (int) Db::value($pdo, 'SELECT COUNT(*) FROM photos WHERE caption = ?', ['Canopy, flower day 38']), 1);
     check('0.1.0: the cancelled grow is still cancelled', (int) Db::value($pdo, 'SELECT COUNT(*) FROM grows WHERE cancelled_at IS NOT NULL'), 1);
     check('0.1.0: the retired room is still retired', (int) Db::value($pdo, "SELECT COUNT(*) FROM rooms WHERE name = 'GR5' AND retired_at IS NOT NULL"), 1);
+    check('0.1.0: its batch format, saved as the old default, moved to the abbreviation one', Db::value($pdo, "SELECT value FROM settings WHERE key = 'batch_format'"), '{YY}{MM}{DD}-{abbr}');
+    check('0.1.0: its cultivars have no abbreviation, and take 20% extra clones', Db::all($pdo, 'SELECT DISTINCT abbreviation, clone_extra_pct FROM cultivars'), [['abbreviation' => '', 'clone_extra_pct' => 20]]);
+    check('0.1.0: its grows know their clones, 20% over the plants, rounded up', Db::all($pdo, 'SELECT plants, clones FROM grow_cultivars WHERE clones != (plants * 120 + 99) / 100'), []);
+    check('0.1.0: no batch ID changes, as a cultivar with no abbreviation still gives its name', Pistil\Batches::refresh($pdo, null), 0);
     $pdo = null;
 }
 

@@ -9,12 +9,12 @@ namespace Pistil;
  *
  * A checkpoint keeps a short name ("Harvest", "Defoliate"). Lists add the
  * cultivar, and lists that mix rooms add the room too, so a dashboard line
- * reads "Take Cultivar A clones for GR2".
+ * reads "Take 108 Cultivar A clones for GR2" (with how many, extra included).
  */
 final class Labels
 {
     /**
-     * @param array<string, mixed> $c a checkpoint with kind, name, cultivar_name and room_name
+     * @param array<string, mixed> $c a checkpoint with kind, name, cultivar_name and room_name, and clones for clone checkpoints
      * @param bool $withRoom say which room (for lists across every room)
      */
     public static function checkpoint(array $c, bool $withRoom = false): string
@@ -26,7 +26,9 @@ final class Labels
 
         switch ($c['kind']) {
             case 'clone':
-                return ($cultivar === '' ? 'Take clones' : "Take $cultivar clones") . ($showRoom ? " for $room" : '');
+                // How many to take, with the cultivar's extra: "Take 108 Cultivar A clones"
+                $count = (int) ($c['clones'] ?? 0) > 0 ? (int) $c['clones'] . ' ' : '';
+                return ($cultivar === '' ? "Take {$count}clones" : "Take $count$cultivar clones") . ($showRoom ? " for $room" : '');
             case 'transplant':
                 return $room === '' ? 'Transplant' : "Transplant into $room";
             case 'flip':

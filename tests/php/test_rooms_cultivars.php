@@ -16,6 +16,7 @@ use Pistil\Grows;
 use Pistil\Input;
 use Pistil\Rooms;
 use Pistil\UserError;
+use Pistil\Web\EntityPicker;
 
 at('2026-11-15');
 $pdo = freshDb();
@@ -119,5 +120,50 @@ Cultivars::retire($pdo, $c);
 checkTrue('A retired cultivar leaves the library list', !in_array('Cultivar C', array_column(Cultivars::all($pdo), 'name'), true));
 Cultivars::restore($pdo, $c);
 checkTrue('and can come back', in_array('Cultivar C', array_column(Cultivars::all($pdo), 'name'), true));
+
+// --- Abbreviations and extra clones ---------------------------------------------------------------------
+$refused = static function (array $over) use ($pdo): string {
+    try {
+        makeCultivar($pdo, $over);
+        return '';
+    } catch (UserError $e) {
+        return $e->getMessage();
+    }
+};
+check('An abbreviation is letters and numbers', $refused(['name' => 'Cultivar V', 'abbreviation' => 'C V']), 'An abbreviation is letters and numbers only, up to 10, like CA.');
+check('up to 10 of them', $refused(['name' => 'Cultivar V', 'abbreviation' => 'ABCDEFGHIJK']), 'An abbreviation is letters and numbers only, up to 10, like CA.');
+$withAbbr = makeCultivar($pdo, ['name' => 'Cultivar W', 'abbreviation' => 'CW']);
+check('It is kept as typed', Cultivars::find($pdo, $withAbbr)['abbreviation'], 'CW');
+check("Two cultivars in use can't share one, whatever its capitals", $refused(['name' => 'Cultivar V', 'abbreviation' => 'cw']), 'Cultivar W already goes by CW.');
+check('A cultivar can go without one', Cultivars::find($pdo, makeCultivar($pdo, ['name' => 'Cultivar X']))['abbreviation'], '');
+check('Extra clones start at the Settings default, 20%', (int) Cultivars::find($pdo, $withAbbr)['clone_extra_pct'], 20);
+check('or can be set', (int) Cultivars::find($pdo, makeCultivar($pdo, ['name' => 'Cultivar Y', 'clone_extra_pct' => '35']))['clone_extra_pct'], 35);
+check('but not past 200%', $refused(['name' => 'Cultivar V', 'clone_extra_pct' => '250']), 'Extra clones needs to be a whole number from 0 to 200 percent.');
+
+// --- The room form's lists of lights and sensors ------------------------------------------------------
+check('A long reading is cut to one decimal place', EntityPicker::reading('23.2322387695312'), '23.2');
+check('and rounded, not just cut', EntityPicker::reading('22.1776910400391'), '22.2');
+check('One place stays as it is', EntityPicker::reading('28.0'), '28.0');
+check('Two places become one', EntityPicker::reading('1.12'), '1.1');
+check('A whole number stays whole', EntityPicker::reading('912'), '912');
+check('A tiny minus rounds to a plain 0.0', EntityPicker::reading('-0.04'), '0.0');
+check('Below zero still reads below zero', EntityPicker::reading('-3.456'), '-3.5');
+check('A number in e notation is cut too', EntityPicker::reading('1.5e-5'), '0.0');
+check('Words stay as they are', [EntityPicker::reading('unavailable'), EntityPicker::reading('on'), EntityPicker::reading('')], ['unavailable', 'on', '']);
+$groups = EntityPicker::group([
+    ['entity_id' => 'sensor.gr1_midroom_temperature', 'state' => '23.2322387695312', 'attributes' => ['friendly_name' => 'GR1 Midroom Temperature', 'unit_of_measurement' => '°C', 'device_class' => 'temperature']],
+    ['entity_id' => 'sensor.gr1_door_temperature', 'state' => '28.0', 'attributes' => ['friendly_name' => 'GR1 Door Temperature', 'unit_of_measurement' => '°C', 'device_class' => 'temperature']],
+    ['entity_id' => 'sensor.gr1_humidity', 'state' => 'unavailable', 'attributes' => ['friendly_name' => 'GR1 Humidity', 'unit_of_measurement' => '%', 'device_class' => 'humidity']],
+    ['entity_id' => 'sensor.gr1_vpd', 'state' => '1.0473', 'attributes' => ['friendly_name' => 'GR1 VPD', 'unit_of_measurement' => 'kPa']],
+    ['entity_id' => 'sensor.gr1_co2', 'state' => '912', 'attributes' => ['friendly_name' => 'GR1 CO2', 'unit_of_measurement' => 'ppm', 'device_class' => 'carbon_dioxide']],
+    ['entity_id' => 'switch.gr1_lights', 'state' => 'on', 'attributes' => ['friendly_name' => 'GR1 Lights']],
+]);
+check('The room form lists each reading as it shows it, sorted by name', array_map(static fn (array $list): array => array_column($list, 'state', 'entity_id'), $groups), [
+    'light' => ['switch.gr1_lights' => 'on'],
+    'temperature' => ['sensor.gr1_door_temperature' => '28.0', 'sensor.gr1_midroom_temperature' => '23.2'],
+    'humidity' => ['sensor.gr1_humidity' => 'unavailable'],
+    'vpd' => ['sensor.gr1_vpd' => '1.0'],
+    'co2' => ['sensor.gr1_co2' => '912'],
+]);
 
 finish();

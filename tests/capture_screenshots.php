@@ -99,12 +99,19 @@ $harvest = Pistil\Db::one($pdo,
     "SELECT c.id, c.planned_date FROM checkpoints c JOIN grow_cultivars gc ON gc.id = c.grow_cultivar_id WHERE c.grow_id = ? AND c.kind = 'harvest' AND gc.name = 'Cultivar A'",
     [$grow('GR1 #1')]) ?? fail('GR1 #1 has no harvest for Cultivar A.');
 $lollipop = $id("SELECT id FROM checkpoints WHERE grow_id = ? AND name = 'Lollipop'", [$grow('GR2 #1')]);
+// What's new counts as seen, except for its own picture (below)
+$whatsNewSeen = static function (string $version) use ($data): void {
+    Pistil\Settings::setMeta(Pistil\Db::open("$data/pistil.db"), 'whats_new_seen', $version);
+};
+$whatsNewSeen(Pistil\VERSION);
 $pdo = null;
 
 /**
  * The pages, in WALKTHROUGH.md's order: name => what to open. 'get' is an
  * address, 'post' a form sent to an action (its answer is the picture).
- * 'dark' takes a second picture in the dark theme.
+ * 'dark' takes a second picture in the dark theme. 'height' gives a fixed
+ * height (CSS pixels) for each size, rather than the whole page, and
+ * 'whats_new' shows the pop-up after an update.
  */
 $pages = [
     'today' => ['get' => '?p=today', 'dark' => true],
@@ -120,7 +127,8 @@ $pages = [
         'room_id' => $room('GR4'), 'start' => 'date', 'start_date' => Pistil\Dates::addDays(CAPTURE_DAY, 16), 'vege_days' => '', 'go' => 'preview', 'notes' => '',
         'rows' => [
             ['cultivar_id' => $cultivar('Cultivar B'), 'canopy_m2' => '4', 'plants_per_m2' => '', 'batch_id' => ''],
-            ['cultivar_id' => $cultivar('Cultivar D'), 'canopy_m2' => '6', 'plants_per_m2' => '', 'batch_id' => ''],
+            // No m², so it fills the rest of the room
+            ['cultivar_id' => $cultivar('Cultivar D'), 'canopy_m2' => '', 'plants_per_m2' => '', 'batch_id' => ''],
         ],
     ]],
     'cultivars' => ['get' => '?p=cultivars'],
@@ -128,6 +136,7 @@ $pages = [
     'settings' => ['get' => '?p=settings'],
     'logs' => ['get' => '?p=logs'],
     'whats-new' => ['get' => '?p=whats-new'],
+    'whats-new-popup' => ['get' => '?p=today', 'whats_new' => true, 'height' => ['desktop' => 820, 'mobile' => 844]],
 ];
 if ($only !== []) {
     $unknown = array_diff($only, array_keys($pages));
@@ -162,15 +171,21 @@ foreach ($pages as $name => $page) {
         file_put_contents("$snapshots/$name.html", $answer['body']);
         $address = '/?snapshot=' . $name;
     }
+    if (!empty($page['whats_new'])) {
+        $whatsNewSeen('0.1.0');
+    }
     foreach (SIZES as $folder => [$width, $scale]) {
         foreach (empty($page['dark']) ? ['light'] : ['light', 'dark'] as $theme) {
             $file = "$out/$folder/$name" . ($theme === 'dark' ? '-dark' : '') . '.png';
             $frame = $app . 'capture-frame.html?' . http_build_query(['src' => $address, 'w' => $width, 'scale' => $scale]);
-            $height = measure($browser, $windows, "$scratch/profile", $frame, $theme);
+            $height = $page['height'][$folder] ?? measure($browser, $windows, "$scratch/profile", $frame, $theme);
             shoot($browser, $windows, "$scratch/profile", "$frame&h=$height", $width * $scale, $height * $scale, $theme, $file);
             $taken[] = $file;
             say(sprintf('  %s/%s, %d x %d', $folder, basename($file), $width, $height));
         }
+    }
+    if (!empty($page['whats_new'])) {
+        $whatsNewSeen(Pistil\VERSION);
     }
 }
 

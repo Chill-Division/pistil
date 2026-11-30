@@ -62,6 +62,20 @@ $menu = [
         <?php endif; ?>
         <?= $content ?>
     </main>
+    <?php if (!empty($whatsNew)): ?>
+    <!-- After an update: what changed, once for everyone here (src/WhatsNew.php, js/pistil.js) -->
+    <dialog class="p-modal whats-new" data-whats-new data-version="<?= e($whatsNew['version']) ?>" aria-labelledby="whats-new-title">
+        <article>
+            <h3 id="whats-new-title">What's new in PISTIL <?= e($whatsNew['version']) ?></h3>
+            <p class="quiet">PISTIL has been updated. Here's what changed.</p>
+            <div class="whats-new-notes prose" data-whats-new-notes><?= $whatsNew['html'] ?></div>
+            <footer>
+                <button type="button" class="btn-outline" data-whats-new-more hidden>Show more</button>
+                <button type="button" data-whats-new-close>Got it</button>
+            </footer>
+        </article>
+    </dialog>
+    <?php endif; ?>
     <script src="js/pistil.js?v=<?= $v ?>"></script>
     <script src="js/photos.js?v=<?= $v ?>"></script>
 </body>

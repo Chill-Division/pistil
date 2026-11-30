@@ -24,6 +24,9 @@ Agreed on 30 November 2026.
   - Settings shows the batch ID options in a box that stays in view.
   - What's new pops up after an update, as in GRACe Portal and PHASE Control.
   - The dashboard card comes in PISTIL's rose too.
+- **0.2.1** (1 December):
+  - A room holds one grow at a time, from its transplant to its room reset done. Clones don't count. They root outside the room, so the next grow's clones can be taken while the one before is still in it.
+  - The plan form's date waits for a room, then starts at the day after the room's last reset (or today, once that's past). Straight after follows whichever room is picked.
 
 ## The pieces
 
@@ -62,6 +65,10 @@ Every checkpoint hangs off another one, a set number of days before or after it.
 | Room reset done | The last Harvest | the room's reset days |
 
 So a grow planned behind another in the same room starts the day after that room's reset is done (or on its last day, if ticked), and its clones are taken that many rooting days earlier. With 14 rooting days and a 2-day reset, a harvest in 15 days means taking clones in 4 days, or in 3 days if the grow goes in on the reset's last day.
+
+### One grow in a room at a time
+
+A grow has its room from its transplant to its room reset done, and no other grow can have it then. Planning on a date that would share the room is refused (`Planner::clash`), whether the new grow would go in while another is still there or still be there when the next one goes in. The message names the cultivars in the way with their batch IDs, which say more than a grow's code, and the first day the new one can go in (`Planner::firstFit`, the date picked or the day after one of the room's resets), with what it would follow when that's a later grow. Touching is fine. A grow can go in on the day the reset before it finishes, as the same-day box allows, and its own reset can finish on the day the next one goes in. Cancelled grows don't count, and nor do clones, which are taken and rooted outside the room. js/pistil.js warns of the same thing in the same words as the date is picked.
 
 ### When a date changes
 

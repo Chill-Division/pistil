@@ -1,3 +1,9 @@
+## 0.2.1
+
+- **One grow in a room at a time.** When you plan a grow, PISTIL won't let it go into a room while another grow is still in it, or run into the next grow planned there. It tells you which cultivars are in the way, by their batch IDs, and the first day it can go in instead. Clones can still be taken while the grow before is in the room.
+- **The date follows the room.** The date waits until you pick a room, then starts at the first day that room is free. Straight after follows whichever room you pick.
+- The cultivar rows on the plan form line up however long a cultivar's name is, on a computer, a tablet or a phone.
+
 ## 0.2.0
 
 - **Cultivar abbreviations.** Give a cultivar a short name, like CA, and its batch IDs end with it, like 261214-CA. It's optional, and a cultivar without one keeps its name in the ID. Batches that haven't started pick up a new abbreviation straight away.

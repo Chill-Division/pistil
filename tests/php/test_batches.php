@@ -52,7 +52,8 @@ check("Each cultivar is its own batch, dated the day its clones are taken", arra
 check('and follows the format (not typed)', array_map('intval', array_column($batches, 'batch_custom')), [0, 0]);
 check('The grow knows its number in the room', (int) Grows::find($pdo, $grow)['number'], 1);
 
-$next = planGrow($pdo, ['room_id' => $room, 'start' => 'date', 'start_date' => '2026-12-01', 'rows' => [['cultivar_id' => $a, 'canopy_m2' => '5']]]);
+// The same cultivar on the same day in another room (GR2 is taken then)
+$next = planGrow($pdo, ['room_id' => makeRoom($pdo, ['name' => 'GR6']), 'start' => 'date', 'start_date' => '2026-12-01', 'rows' => [['cultivar_id' => $a, 'canopy_m2' => '5']]]);
 check('A second batch that would get the same ID gets -2', Grows::cultivars($pdo, $next)[0]['batch_id'], '261117-CultivarA-2');
 Grows::cancel($pdo, $next, 'Sam');
 

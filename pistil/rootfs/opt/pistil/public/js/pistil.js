@@ -6,11 +6,13 @@
  * - Forms are sent once, and only once Home Assistant's ingress session is
  *   alive (a phone that slept for 15 minutes otherwise gets "401:
  *   Unauthorized" and loses the form)
- * - The plan form's live plant counts and canopy bar
+ * - The plan form's live plant counts and canopy bar, and its start date
+ *   following the room picked
  * - The room form's entity filter, Copy buttons, and the big photo view
  *
  * Everything works without it, just less smoothly. The pure sums sit on
- * window.Pistil so tests/js can check them.
+ * window.Pistil so tests/js can check them, and so does the plan form's
+ * set-up (Pistil.setUpPlan), which tests/js tries on a form of its own.
  *
  * Every address is relative ('?p=health'), because Home Assistant shows
  * PISTIL under a deep ingress path.
@@ -77,6 +79,99 @@
     Pistil.weeks = function (days) {
         var weeks = Math.round(days / 7 * 10) / 10;
         return days + ' days is ' + weeks + (weeks === 1 ? ' week' : ' weeks');
+    };
+
+    // --- Dates as src/Dates.php does them: Y-m-d, counted in UTC, where daylight
+    // saving can't lose or add a day ----------------------------------------------
+
+    var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    function utc(date) {
+        return new Date(date + 'T00:00:00Z');
+    }
+
+    /** Is it a real date written as Y-m-d? */
+    Pistil.isDate = function (value) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value))) {
+            return false;
+        }
+        var day = utc(value);
+        return !isNaN(day.getTime()) && day.toISOString().slice(0, 10) === value;
+    };
+
+    /** A date moved by some days, back when negative (Dates::addDays). */
+    Pistil.addDays = function (date, days) {
+        var day = utc(date);
+        day.setUTCDate(day.getUTCDate() + days);
+        return day.toISOString().slice(0, 10);
+    };
+
+    /** Days from one date to another, more than 0 when the second is later (Dates::diff). */
+    Pistil.diff = function (from, to) {
+        return Math.round((utc(to).getTime() - utc(from).getTime()) / 86400000);
+    };
+
+    /** "Mon 30 Nov", with the year when it isn't today's (Dates::shortWithYear). */
+    Pistil.shortDate = function (date, today) {
+        var day = utc(date);
+        var text = DAYS[day.getUTCDay()] + ' ' + day.getUTCDate() + ' ' + MONTHS[day.getUTCMonth()];
+        return date.slice(0, 4) === String(today).slice(0, 4) ? text : text + ' ' + date.slice(0, 4);
+    };
+
+    // --- A room holds one grow at a time, from transplant to room reset. The same
+    // as Planner::sharing, firstFit and clash, which refuse what this warns of. ---
+
+    /** The grow that one from a transplant to a room reset would share the room with, or null. */
+    Pistil.sharing = function (busy, from, to) {
+        for (var i = 0; i < busy.length; i++) {
+            if (from < busy[i].end && busy[i].start < to) {
+                return busy[i];
+            }
+        }
+        return null;
+    };
+
+    /** The first day from a date that a grow some days long has the room to itself. */
+    Pistil.firstFit = function (busy, from, days) {
+        var tries = [from];
+        busy.forEach(function (span) {
+            var next = Pistil.addDays(span.end, 1);
+            tries.push(next > from ? next : from);
+        });
+        tries.sort();
+        for (var i = 0; i < tries.length; i++) {
+            if (Pistil.sharing(busy, tries[i], Pistil.addDays(tries[i], Math.max(1, days))) === null) {
+                return tries[i];
+            }
+        }
+        return from;
+    };
+
+    /**
+     * Why a grow can't go in then, naming the cultivars in the way, and the
+     * first day it can (after what, when that's a later grow), or null when
+     * the room's free. Each grow's cultivars come from the server.
+     */
+    Pistil.clash = function (busy, roomName, from, to, today) {
+        var span = Pistil.sharing(busy, from, to);
+        if (span === null) {
+            return null;
+        }
+        var fitDay = Pistil.firstFit(busy, from, Pistil.diff(from, to));
+        var follows = '';
+        busy.forEach(function (before) {
+            if (Pistil.addDays(before.end, 1) === fitDay) {
+                follows = before.code === span.code ? '' : ', after ' + before.cultivars;
+            }
+        });
+        var fit = ' The first day it can go in is ' + Pistil.shortDate(fitDay, today) + follows + '.';
+        if (span.start <= from) {
+            return span.cultivars + (span.many ? ' are' : ' is') + ' in ' + roomName + ' until the room reset on '
+                + Pistil.shortDate(span.end, today) + ", so this grow can't go in on " + Pistil.shortDate(from, today) + '.' + fit;
+        }
+        return 'This grow would still be in ' + roomName + ' on ' + Pistil.shortDate(span.start, today)
+            + ', when ' + span.cultivars + (span.many ? ' go' : ' goes') + ' in.' + fit;
     };
 
     // --- Toasts ------------------------------------------------------------------
@@ -247,12 +342,99 @@
 
     // --- The plan form ----------------------------------------------------------------
 
+    /**
+     * The plan form's "Into the room", following the room picked. The date
+     * waits for a room and then starts at its first free day, a room with a
+     * grow to follow goes Straight after it, and a date when the room's
+     * taken says so. What the person chose (a date, or On a date over
+     * Straight after) stays when they pick another room. Gives back the
+     * check, which the form's update calls with its vege and flower days.
+     */
+    function setUpStart(form, room) {
+        var after = form.querySelector('[data-plan-after]');
+        var sameDay = form.querySelector('[data-plan-same-day]');
+        var onDate = form.querySelector('[data-plan-on-date]');
+        var date = form.querySelector('[data-plan-date]');
+        var pickRoom = form.querySelector('[data-plan-pick-room]');
+        var note = form.querySelector('[data-plan-busy]');
+        var today = form.getAttribute('data-today') || '';
+        if (!room || !after || !sameDay || !onDate || !date) {
+            return function () {};
+        }
+        var afterRadio = after.querySelector('input');
+        var picked = function () {
+            return room.value !== '' ? room.selectedOptions[0] : null;
+        };
+        var option = picked();
+        var dateChosen = option !== null && date.value !== '' && date.value !== option.getAttribute('data-next-free');
+        var startChosen = after.hidden ? null : (onDate.checked ? 'date' : 'after');
+
+        var show = function (roomChanged) {
+            option = picked();
+            var afterText = option ? option.getAttribute('data-after') || '' : '';
+            date.disabled = option === null;
+            if (pickRoom) {
+                pickRoom.hidden = option !== null;
+            }
+            after.hidden = afterText === '';
+            sameDay.hidden = afterText === '';
+            if (afterText !== '') {
+                after.querySelector('[data-plan-after-text]').textContent = afterText;
+                sameDay.querySelector('[data-plan-same-day-text]').textContent = option.getAttribute('data-same-day') || '';
+            }
+            if (!roomChanged) {
+                return;
+            }
+            if (option !== null && !dateChosen) {
+                date.value = option.getAttribute('data-next-free') || '';
+            }
+            if (afterText === '' || startChosen === 'date') {
+                onDate.checked = true;
+            } else {
+                afterRadio.checked = true;
+            }
+        };
+        room.addEventListener('change', function () { show(true); });
+        afterRadio.addEventListener('change', function () { startChosen = 'after'; });
+        onDate.addEventListener('change', function () { startChosen = 'date'; });
+        // Picking a date means going in on it
+        var choseDate = function () {
+            dateChosen = true;
+            startChosen = 'date';
+            onDate.checked = true;
+        };
+        date.addEventListener('input', choseDate);
+        date.addEventListener('change', choseDate);
+        show(false);
+
+        return function (vegeDays, flowerDays) {
+            if (!note) {
+                return;
+            }
+            var message = null;
+            if (option !== null && onDate.checked && Pistil.isDate(date.value)) {
+                var busy = [];
+                try {
+                    busy = JSON.parse(option.getAttribute('data-busy') || '[]');
+                } catch (e) {
+                    busy = [];
+                }
+                // Transplant to room reset, or just the day it goes in until a cultivar's picked
+                var days = flowerDays === null ? 1 : vegeDays + flowerDays + (parseInt(option.getAttribute('data-reset-days'), 10) || 0);
+                message = Pistil.clash(busy, option.getAttribute('data-name') || '', date.value, Pistil.addDays(date.value, days), today);
+            }
+            note.textContent = message || '';
+            note.hidden = message === null;
+        };
+    }
+
     function setUpPlan(form) {
         var room = form.querySelector('[data-plan-room]');
         var vege = form.querySelector('[data-plan-vege]');
         var split = form.querySelector('[data-plan-split]');
         var total = form.querySelector('[data-plan-total]');
         var rows = Array.prototype.slice.call(form.querySelectorAll('[data-plan-row]'));
+        var checkStart = setUpStart(form, room);
 
         var update = function () {
             var option = room && room.selectedOptions[0];
@@ -261,6 +443,7 @@
             var plants = 0;
             var clones = 0;
             var longestVege = null;
+            var longestFlower = null;
             var parts = [];
             // Cultivars with no m² share what the others leave of the room
             // (Planner::draft does the same), shown in their empty boxes
@@ -294,12 +477,22 @@
                 perField.placeholder = picked.getAttribute('data-per-m2');
                 var vegeDays = parseInt(picked.getAttribute('data-vege'), 10);
                 longestVege = longestVege === null ? vegeDays : Math.max(longestVege, vegeDays);
+                var flowerDays = parseInt(picked.getAttribute('data-flower'), 10) || 0;
+                longestFlower = longestFlower === null ? flowerDays : Math.max(longestFlower, flowerDays);
                 var fill = fillers.indexOf(row);
                 var m2 = fill === -1 ? Pistil.number(m2Field.value) : (shares.length > 0 ? shares[fill] : null);
                 var per = Pistil.number(perField.value === '' ? perField.placeholder : perField.value);
                 var count = Pistil.plants(m2, per);
                 var cloneCount = Pistil.clones(count, parseInt(picked.getAttribute('data-extra-clones'), 10) || 0);
-                out.textContent = m2 ? Pistil.plural(count, 'plant', 'plants') + ', ' + Pistil.plural(cloneCount, 'clone', 'clones') : '';
+                // Plants over clones (side by side on tablets and phones)
+                out.textContent = '';
+                if (m2) {
+                    [Pistil.plural(count, 'plant', 'plants'), Pistil.plural(cloneCount, 'clone', 'clones')].forEach(function (text) {
+                        var line = document.createElement('span');
+                        line.textContent = text;
+                        out.appendChild(line);
+                    });
+                }
                 if (m2 && m2 > 0) {
                     used += m2;
                     plants += count;
@@ -310,6 +503,9 @@
             if (vege) {
                 vege.placeholder = longestVege === null ? 'From the cultivars' : 'From the cultivars (' + longestVege + ')';
             }
+            // Vege as typed (when it's a whole number), or the longest of the cultivars
+            var vegeTyped = vege ? vege.value.trim() : '';
+            checkStart(/^\d+$/.test(vegeTyped) ? parseInt(vegeTyped, 10) : (longestVege || 0), longestFlower);
             if (!split) {
                 return;
             }
@@ -351,6 +547,8 @@
         form.addEventListener('change', update);
         update();
     }
+
+    Pistil.setUpPlan = setUpPlan;
 
     // --- The big photo view -------------------------------------------------------------
 

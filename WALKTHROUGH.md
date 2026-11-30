@@ -120,7 +120,9 @@ Here Cultivar A's harvest in GR1 is moving 3 days later. Its fade and dry come w
 
 ## Planning a grow
 
-Pick the room and when the grow goes in, straight after the room's last grow or on a date. Straight after, it goes in the day after the room reset finishes. When the reset and transplanting both fit in one day, tick the box to transplant on the reset's last day instead.
+Pick the room first, then when the grow goes in, straight after the room's last grow or on a date. Straight after, it goes in the day after the room reset finishes. When the reset and transplanting both fit in one day, tick the box to transplant on the reset's last day instead. The date starts at the first day the room is free.
+
+A room holds one grow at a time, from its transplant to its room reset. Pick a date while another grow is still in the room, or one that would run into the next grow, and the form names the cultivars in the way, with their batch IDs, and the first day it can go in. PISTIL won't plan it on that date. Clones can still be taken while the grow before is in the room.
 
 Then split the canopy between up to four cultivars. Leave a cultivar's m² empty and it takes the rest of the room, shown greyed in its box. Each takes its plants per m² from the cultivar unless you type another, and its batch ID from the format on the Settings page unless you type one. Each row shows its plants and the clones to take for them.
 

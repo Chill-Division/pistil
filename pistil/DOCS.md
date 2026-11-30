@@ -9,13 +9,15 @@ PISTIL stands for Planning, Images, Schedules, Timelines, Insights and Logs.
 1. Open PISTIL from the sidebar.
 2. Add your rooms. Give each its canopy in square metres and how many days it takes to clean and reset. Pick its light and its climate sensors from Home Assistant.
 3. Add your cultivars, with the beats each needs to hit. Days to root clones, preferred vege days, flower days, dry days, plants per m², extra clones, days of Athena Fade, and extras like defoliating on flower day 21. Give each a short abbreviation, like CA, if you'd like batch IDs to use it.
-4. Plan a grow. Pick the room and the cultivars, split the canopy between them, and press Show the dates to see every checkpoint before you plan it. Leave a cultivar's m² empty and it takes the rest of the room.
+4. Plan a grow. Pick the room and the cultivars, split the canopy between them, and press Show the dates to see every checkpoint before you plan it. The date starts at the first day the room is free. Leave a cultivar's m² empty and it takes the rest of the room.
 
 From then on, the Today page shows what's due. Tap Done as you go.
 
 ## When dates change
 
 Every checkpoint hangs off another one. The flip comes so many vege days after the transplant, a harvest so many flower days after the flip, and the next grow goes in the day after the room reset is done. When the reset and transplanting both fit in one day, tick the box on the plan form to transplant on the reset's last day instead.
+
+A room holds one grow at a time, from its transplant to its room reset. PISTIL won't plan a grow into a room while another is still in it, and tells you which cultivars are in the way and the first day it can go in. The next grow's clones can still be taken while the one before is in the room, as they root somewhere else.
 
 When you tick something off on another day, or change its date, PISTIL shows everything that hangs off it, in this grow and the grows planned after it in the room. You choose whether they move by the same number of days or keep their dates. Ticked-off checkpoints never move.
 

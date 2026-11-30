@@ -171,16 +171,145 @@ final class Planner
         ];
         if ($errors === []) {
             $draft['checkpoints'] = self::layOut($pdo, $draft);
-            $draft['rows'] = self::batchIds($pdo, $draft);
+            // A room holds one grow at a time, from transplant to room reset
+            $dates = array_column($draft['checkpoints'], 'planned_date', 'kind');
+            $clash = self::clash(self::busy($pdo, (int) $room['id']), $room['name'], $dates['transplant'], $dates['reset'], Clock::today());
+            if ($clash !== null) {
+                $draft['errors'][] = $clash;
+                $draft['checkpoints'] = [];
+            } else {
+                $draft['rows'] = self::batchIds($pdo, $draft);
+            }
         }
         return $draft;
     }
 
     /**
-     * Save a plan. Returns the new grow's id.
+     * When a room is taken: each grow in it that isn't cancelled, from the
+     * day it goes in to its room reset, in the order they go through it.
+     * 'cultivars' says what's in it, like "Cultivar A (261117-CA) and
+     * Cultivar B (261119-CB)", and 'many' is true when that's more than one.
+     * Clones don't count. They root outside the room, so the next grow's
+     * clones can be taken while the one before is still in it.
      *
-     * @throws UserError when the plan has something to fix
+     * @return list<array{code: string, start: string, end: string, cultivars: string, many: bool}>
      */
+    public static function busy(\PDO $pdo, int $roomId): array
+    {
+        $spans = [];
+        foreach (Grows::forRoom($pdo, $roomId, false) as $grow) {
+            if ($grow['start_date'] === null || $grow['end_date'] === null) {
+                continue;
+            }
+            $batches = array_map(static fn (array $c): string => $c['name'] . ' (' . $c['batch_id'] . ')', Grows::cultivars($pdo, (int) $grow['id']));
+            $spans[] = [
+                'code' => (string) $grow['code'],
+                'start' => (string) $grow['start_date'],
+                'end' => (string) $grow['end_date'],
+                'cultivars' => $batches === [] ? (string) $grow['code'] : self::andList($batches),
+                'many' => count($batches) > 1,
+            ];
+        }
+        return $spans;
+    }
+
+    /**
+     * "A", "A and B", or "A, B and C".
+     *
+     * @param list<string> $items
+     */
+    public static function andList(array $items): string
+    {
+        $last = (string) array_pop($items);
+        return $items === [] ? $last : implode(', ', $items) . ' and ' . $last;
+    }
+
+    /**
+     * The first day a new grow can go into a room that's $busy, on a date
+     * rather than straight after: the day after the last room reset, or
+     * $today when that's past or the room has had nothing.
+     *
+     * @param list<array<string, mixed>> $busy from busy()
+     */
+    public static function nextFree(array $busy, string $today): string
+    {
+        $last = $busy === [] ? '' : max(array_column($busy, 'end'));
+        return $last === '' ? $today : max($today, Dates::addDays($last, 1));
+    }
+
+    /**
+     * The grow that a new one in the room from $in (transplant) to $out (room
+     * reset) would share it with, or null when it has the room to itself.
+     * Touching is fine. A grow can go in on the day the reset before it
+     * finishes (as Straight after can), and its own reset can finish on the
+     * day the next one goes in.
+     *
+     * @param list<array<string, mixed>> $busy from busy()
+     * @return array<string, mixed>|null
+     */
+    public static function sharing(array $busy, string $in, string $out): ?array
+    {
+        foreach ($busy as $span) {
+            if ($in < $span['end'] && $span['start'] < $out) {
+                return $span;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The first day from $from that a grow $days long (transplant to room
+     * reset) has the room to itself: $from, or the day after one of the
+     * room resets.
+     *
+     * @param list<array<string, mixed>> $busy from busy()
+     */
+    public static function firstFit(array $busy, string $from, int $days): string
+    {
+        $tries = [$from];
+        foreach ($busy as $span) {
+            $tries[] = max($from, Dates::addDays($span['end'], 1));
+        }
+        sort($tries);
+        foreach ($tries as $in) {
+            if (self::sharing($busy, $in, Dates::addDays($in, max(1, $days))) === null) {
+                return $in;
+            }
+        }
+        return $from; // never reached, as the room is free after its last reset
+    }
+
+    /**
+     * Why a grow in $roomName from $in to $out can't go in, naming the
+     * cultivars in the way by their batch IDs, and the first day it can (with
+     * what it would follow, when that's a later grow than the one in the
+     * way), or null when the room is free for it. js/pistil.js says the same
+     * while the date is picked, and the tests check both say it alike.
+     *
+     * @param list<array<string, mixed>> $busy from busy()
+     */
+    public static function clash(array $busy, string $roomName, string $in, string $out, string $today): ?string
+    {
+        $span = self::sharing($busy, $in, $out);
+        if ($span === null) {
+            return null;
+        }
+        $fitDay = self::firstFit($busy, $in, Dates::diff($in, $out));
+        $follows = '';
+        foreach ($busy as $before) {
+            if (Dates::addDays($before['end'], 1) === $fitDay) {
+                $follows = $before['code'] === $span['code'] ? '' : ', after ' . $before['cultivars'];
+            }
+        }
+        $fit = ' The first day it can go in is ' . Dates::shortWithYear($fitDay, $today) . $follows . '.';
+        if ($span['start'] <= $in) {
+            return $span['cultivars'] . ($span['many'] ? ' are' : ' is') . ' in ' . $roomName . ' until the room reset on '
+                . Dates::shortWithYear($span['end'], $today) . ", so this grow can't go in on " . Dates::shortWithYear($in, $today) . '.' . $fit;
+        }
+        return 'This grow would still be in ' . $roomName . ' on ' . Dates::shortWithYear($span['start'], $today)
+            . ', when ' . $span['cultivars'] . ($span['many'] ? ' go' : ' goes') . ' in.' . $fit;
+    }
+
     /**
      * Split $left square metres evenly between $count cultivars, in tenths
      * of a square metre, so the shares never add up to more than the room
@@ -201,6 +330,11 @@ final class Planner
         return $shares;
     }
 
+    /**
+     * Save a plan. Returns the new grow's id.
+     *
+     * @throws UserError when the plan has something to fix
+     */
     public static function save(\PDO $pdo, array $input, string $user): int
     {
         return Db::transaction($pdo, static function () use ($pdo, $input, $user): int {

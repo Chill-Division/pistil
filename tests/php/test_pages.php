@@ -136,6 +136,20 @@ check('and the dates count its clones', (bool) preg_match('/108 plants on 12 m²
 checkTrue('down to the clone checkpoint itself', strpos($fillPlan['body'], 'Take 130 Cultivar A clones') !== false);
 check("The grow page counts each cultivar's clones under its plants", substr_count(request($base . "?p=grow&id=$grow")['body'], 'class="quiet no-wrap plant-clones"'), 2);
 
+// --- What 0.2.1 added: the date follows the room -----------------------------------------------------
+$rooms = count(Pistil\Rooms::all($pdo));
+$noRoom = request($base . '?p=plan')['body'];
+check('With several rooms and none picked, the date waits for a room', [strpos($noRoom, 'name="start_date" value=""') !== false, strpos($noRoom, 'data-plan-pick-room') !== false], [true, true]);
+check('Each room carries its grows for the form to follow', [substr_count($noRoom, 'data-busy='), substr_count($noRoom, 'data-next-free='), substr_count($noRoom, 'data-after=')], [$rooms, $rooms, $rooms]);
+$gr1Free = Pistil\Planner::nextFree(Pistil\Planner::busy($pdo, $room), '2026-11-30');
+checkTrue("GR1 is taken today, so its first free day is later", $gr1Free > '2026-11-30');
+$gr1Plan = request($base . "?p=plan&room=$room")['body'];
+check("Picked, GR1's date starts at its first free day, not today", strpos($gr1Plan, 'name="start_date" value="' . $gr1Free . '"') !== false, true);
+$clash = request($base . '?p=plan-save', ['_token' => $token, 'room_id' => (string) $room, 'start' => 'date', 'start_date' => '2026-12-01', 'go' => 'save', 'rows[0][cultivar_id]' => (string) $cultivar, 'rows[0][canopy_m2]' => '']);
+$inGr1 = Pistil\Planner::busy($pdo, $room)[0];
+check('A date while GR1 #1 is in is refused, naming its cultivars and the first day it can go in',
+    [$clash['status'], strpos($clash['body'], htmlspecialchars($inGr1['cultivars'], ENT_QUOTES) . ($inGr1['many'] ? ' are' : ' is') . ' in GR1 until the room reset on') !== false, strpos($clash['body'], 'The first day it can go in is') !== false], [400, true, true]);
+
 // --- A grow's header gives each date once --------------------------------------------------------------
 $headerLine = static function (int $growId) use ($base): string {
     preg_match('#<header class="page-header[^"]*">.*?<p>(.*?)</p>#s', request($base . "?p=grow&id=$growId")['body'], $m);

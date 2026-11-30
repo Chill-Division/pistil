@@ -2,8 +2,8 @@
 
 /**
  * Planning grows (src/Planner.php): the plan form's checks, every
- * checkpoint's date for one and two cultivars, plant counts, and grows
- * chained one after another in a room.
+ * checkpoint's date for one and two cultivars, plant counts, grows chained
+ * one after another in a room, and a room holding one grow at a time.
  */
 
 declare(strict_types=1);
@@ -154,5 +154,57 @@ Cultivars::restore($pdo, $b);
 $growsBefore = (int) Pistil\Db::value($pdo, 'SELECT COUNT(*) FROM grows');
 checkThrows('Saving a plan with errors is refused', static fn () => Planner::save($pdo, ['room_id' => $room, 'start' => 'after', 'rows' => []], 'x'), UserError::class, 'Add at least one cultivar.');
 check('and saves nothing', (int) Pistil\Db::value($pdo, 'SELECT COUNT(*) FROM grows'), $growsBefore);
+
+// --- A room holds one grow at a time, from transplant to room reset -----------------------------------
+// The same cases and words as tests/js/test_dates.js, which checks js/pistil.js
+$gr1 = [
+    ['code' => 'GR1 #1', 'start' => '2026-09-10', 'end' => '2026-12-24', 'cultivars' => 'Cultivar A (261117-CA)', 'many' => false],
+    ['code' => 'GR1 #2', 'start' => '2027-03-01', 'end' => '2027-07-01', 'cultivars' => 'Cultivar B (270215-CB) and Cultivar C (270213-CC)', 'many' => true],
+];
+check('Going in while GR1 #1 is still in', Planner::sharing($gr1, '2026-12-01', '2027-04-06')['code'] ?? null, 'GR1 #1');
+check('Going in on the day its reset finishes is fine', Planner::sharing($gr1, '2026-12-24', '2027-02-28'), null);
+check('and so is finishing the reset on the day the next goes in', Planner::sharing($gr1, '2026-12-25', '2027-03-01'), null);
+check('Still in when GR1 #2 goes in', Planner::sharing($gr1, '2026-12-25', '2027-04-30')['code'] ?? null, 'GR1 #2');
+check('An empty room is free', Planner::sharing([], '2026-12-01', '2027-04-06'), null);
+check('A short grow fits between the two', Planner::firstFit($gr1, '2026-12-01', 60), '2026-12-25');
+check('A long one has to wait for GR1 #2', Planner::firstFit($gr1, '2026-12-01', 126), '2027-07-02');
+check('A free date is its own first fit', Planner::firstFit($gr1, '2027-08-01', 126), '2027-08-01');
+check('What it says when the room is taken', Planner::clash($gr1, 'GR1', '2026-12-01', '2027-04-06', '2026-12-01'),
+    "Cultivar A (261117-CA) is in GR1 until the room reset on Thu 24 Dec, so this grow can't go in on Tue 1 Dec. The first day it can go in is Fri 2 Jul 2027, after Cultivar B (270215-CB) and Cultivar C (270213-CC).");
+check('What it says when the grow would run into the next one', Planner::clash($gr1, 'GR1', '2026-12-25', '2027-04-30', '2026-12-01'),
+    'This grow would still be in GR1 on Mon 1 Mar 2027, when Cultivar B (270215-CB) and Cultivar C (270213-CC) go in. The first day it can go in is Fri 2 Jul 2027.');
+check('Nothing to say when it fits', Planner::clash($gr1, 'GR1', '2026-12-25', '2027-03-01', '2026-12-01'), null);
+check('Cultivars are listed the way people write them', [Planner::andList(['A']), Planner::andList(['A', 'B']), Planner::andList(['A', 'B', 'C'])], ['A', 'A and B', 'A, B and C']);
+check("A room's first free day is the day after its last reset, or today once that's past",
+    [Planner::nextFree($gr1, '2026-12-01'), Planner::nextFree([], '2026-12-01'), Planner::nextFree([['code' => 'GR1 #1', 'start' => '2026-06-01', 'end' => '2026-10-01']], '2026-12-01')],
+    ['2027-07-02', '2026-12-01', '2026-12-01']);
+
+// In a real room: Cultivar A in GR5 from Tue 1 Dec, 10 days vege, 63 flower and a 2-day reset, so the room's
+// taken until Sun 14 Feb
+$room5 = makeRoom($pdo, ['name' => 'GR5']);
+$inGr5 = static fn (string $date, array $more = []): array => Planner::draft($pdo, $more + ['room_id' => $room5, 'start' => 'date', 'start_date' => $date, 'rows' => [['cultivar_id' => $a, 'canopy_m2' => '']]]);
+$first5 = planGrow($pdo, ['room_id' => $room5, 'start' => 'date', 'start_date' => '2026-12-01', 'rows' => [['cultivar_id' => $a, 'canopy_m2' => '']]]);
+$batch5 = Grows::cultivars($pdo, $first5)[0]['batch_id'];
+check("A room's grows, when each has it and what's in it", Planner::busy($pdo, $room5),
+    [['code' => 'GR5 #1', 'start' => '2026-12-01', 'end' => '2027-02-14', 'cultivars' => "Cultivar A ($batch5)", 'many' => false]]);
+check('A grow of two cultivars names both, with their batch IDs', [Planner::busy($pdo, $room)[0]['cultivars'], Planner::busy($pdo, $room)[0]['many']],
+    ['Cultivar A (261117-CultivarA) and Cultivar B (261119-CultivarB)', true]);
+$taken = $inGr5('2027-01-10');
+check('A grow on a date while GR5 #1 is in is refused, naming what is in the way and the first day it can go in', $taken['errors'],
+    ["Cultivar A ($batch5) is in GR5 until the room reset on Sun 14 Feb 2027, so this grow can't go in on Sun 10 Jan 2027. The first day it can go in is Mon 15 Feb 2027."]);
+check('and has no dates to show', $taken['checkpoints'], []);
+checkThrows('Saving it is refused too', static fn () => planGrow($pdo, ['room_id' => $room5, 'start' => 'date', 'start_date' => '2027-01-10', 'rows' => [['cultivar_id' => $a, 'canopy_m2' => '']]]), UserError::class, 'The first day it can go in is Mon 15 Feb 2027.');
+check('and saves nothing', (int) Db::value($pdo, 'SELECT COUNT(*) FROM grows WHERE room_id = ?', [$room5]), 1);
+check('Going in on the day its reset finishes is fine', $inGr5('2027-02-14')['errors'], []);
+$after5 = $inGr5('2027-02-15');
+$clone5 = array_values(array_filter($after5['checkpoints'], static fn (array $c): bool => $c['kind'] === 'clone'))[0]['planned_date'];
+check("The day after is fine, though its clones are taken while GR5 #1 is in (clones don't need the room)", [$after5['errors'], $clone5], [[], '2027-02-01']);
+check('A grow that would still be in when GR5 #1 goes in is refused', $inGr5('2026-10-01')['errors'],
+    ["This grow would still be in GR5 on Tue 1 Dec, when Cultivar A ($batch5) goes in. The first day it can go in is Mon 15 Feb 2027."]);
+check('One whose reset finishes the day GR5 #1 goes in fits before it', $inGr5('2026-09-17')['errors'], []);
+check('A day later it would not', count($inGr5('2026-09-18')['errors']), 1);
+check('Straight after never shares the room', Planner::draft($pdo, ['room_id' => $room5, 'start' => 'after', 'rows' => [['cultivar_id' => $a, 'canopy_m2' => '']]])['errors'], []);
+Grows::cancel($pdo, $first5, 'Test grower');
+check('A cancelled grow leaves the room free', [Planner::busy($pdo, $room5), $inGr5('2027-01-10')['errors']], [[], []]);
 
 finish();

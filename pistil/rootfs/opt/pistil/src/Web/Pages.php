@@ -211,12 +211,24 @@ final class Pages
             $input['room_id'] = $rooms[0]['id'];
         }
         $draft ??= (int) ($input['room_id'] ?? 0) > 0 ? Planner::draft($pdo, $input + ['rows' => []]) : null;
+        // Each room's grows, so the form can follow whichever room is picked:
+        // what Straight after follows, the first free day, and when it's taken
+        $times = [];
+        foreach ($rooms as $room) {
+            $busy = Planner::busy($pdo, (int) $room['id']);
+            $times[(int) $room['id']] = [
+                'busy' => $busy,
+                'next_free' => Planner::nextFree($busy, Clock::today()),
+                'after' => Grows::lastInRoom($pdo, (int) $room['id']),
+            ];
+        }
         View::page('plan', [
             'title' => 'Plan a grow',
             'nav' => 'rooms',
             'input' => $input,
             'draft' => $draft,
             'rooms' => $rooms,
+            'times' => $times,
             'cultivars' => $cultivars,
             'error' => $error,
         ], $error === '' ? 200 : 400);

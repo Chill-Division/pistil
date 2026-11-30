@@ -1008,27 +1008,55 @@ label.entity-option {
   padding: 0.7rem 0.75rem;
 }
 
-/* The plan form's cultivar rows */
+/* The plan form's cultivar rows. Every row has the same columns whatever
+   is picked or typed in it (a long cultivar name, or the plants and clones
+   beside it), so the rows always line up. */
 .plan-row,
 .extra-row {
   display: grid;
-  grid-template-columns: minmax(9rem, 2fr) minmax(4.5rem, 0.8fr) minmax(6rem, 1fr) minmax(9rem, 1.6fr) minmax(5.5rem, auto);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1.6fr) 7.5rem;
   align-items: end;
   gap: 0 0.9rem;
+}
+
+/* A long cultivar name ends in an ellipsis rather than widening its column */
+.plan-row > label,
+.plan-row select {
+  min-width: 0;
+}
+
+.plan-row select {
+  text-overflow: ellipsis;
 }
 
 .extra-row {
   grid-template-columns: minmax(10rem, 2fr) minmax(10rem, 1.5fr) minmax(6rem, 1fr);
 }
 
+/* Plants on one line and clones under them, in the row's last column */
 .plan-plants {
   display: block;
   min-height: 2.9rem;
   margin-bottom: var(--pico-spacing);
-  padding-top: 0.8rem;
+  padding-top: 0.35rem;
   color: var(--p-heading);
   font-weight: 650;
+  line-height: 1.3;
+}
+
+.plan-plants span {
+  display: block;
   white-space: nowrap;
+}
+
+/* Into the room: the date waits for a room, and says when the room's taken */
+.plan-pick-room {
+  margin-left: 0.5rem;
+  color: var(--p-muted);
+}
+
+.plan-busy {
+  margin: 0.2rem 0 0.9rem;
 }
 
 /* --------------------------------------------------------------------------
@@ -2145,6 +2173,32 @@ dialog.p-modal footer button {
    16. Phones and small tablets
    -------------------------------------------------------------------------- */
 
+/* Tablets: five columns are too tight for the plan form's cultivar rows, so
+   each cultivar takes two lines. Its name, m² and plants per m², then its
+   batch ID with the plants and clones beside it. Phones (below) stack it. */
+@media (max-width: 1000px) {
+  .plan-row {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--p-border);
+    margin-bottom: 0.9rem;
+  }
+
+  .plan-plants {
+    grid-column: 2 / -1;
+    min-height: 0;
+    padding: 0 0 0.75rem;
+  }
+
+  .plan-plants span {
+    display: inline;
+  }
+
+  .plan-plants span + span::before {
+    content: ", ";
+  }
+}
+
 /* The menu folds away below 880px: the logo, four menu items and the theme
    switch need about 840px to sit on one line */
 @media (max-width: 880px) {
@@ -2401,6 +2455,12 @@ dialog.p-modal footer button {
 
   .plan-plants:empty {
     display: none;
+  }
+
+  /* Plants and clones on one line across the row */
+  .plan-plants {
+    grid-column: 1 / -1;
+    padding: 0;
   }
 
   .photo-strip {

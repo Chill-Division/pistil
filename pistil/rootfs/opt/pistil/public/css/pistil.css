@@ -1049,9 +1049,32 @@ label.entity-option {
   white-space: nowrap;
 }
 
-/* Into the room: the date waits for a room, and says when the room's taken */
+/* Into the room: the date waits for a room, and says when the room's taken.
+   The radio, "On a date" with the date, and "Pick a room first" are three
+   columns on one centred line. On a phone (in section 16) the hint goes
+   under the words, and the radio stays beside the date. The hint isn't straight
+   after the input, where Pico would make it a helper line pulled up under
+   the input, and it drops the pull-up of a label's own small helper line. */
+.radio-row.on-date-row {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+}
+
+.plan-on-date {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+}
+
+.radio-row .plan-on-date input[type="date"] {
+  margin: 0;
+}
+
 .plan-pick-room {
-  margin-left: 0.5rem;
+  margin: 0;
   color: var(--p-muted);
 }
 
@@ -2461,6 +2484,11 @@ dialog.p-modal footer button {
   .plan-plants {
     grid-column: 1 / -1;
     padding: 0;
+  }
+
+  /* "Pick a room first" on its own line, under "On a date" */
+  .plan-pick-room {
+    grid-column: 2 / -1;
   }
 
   .photo-strip {

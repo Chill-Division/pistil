@@ -1,3 +1,7 @@
+## 0.2.2
+
+- On the plan form, "Pick a room first" sits beside the date, or under it on a phone, rather than half under the date box.
+
 ## 0.2.1
 
 - **One grow in a room at a time.** When you plan a grow, PISTIL won't let it go into a room while another grow is still in it, or run into the next grow planned there. It tells you which cultivars are in the way, by their batch IDs, and the first day it can go in instead. Clones can still be taken while the grow before is in the room.

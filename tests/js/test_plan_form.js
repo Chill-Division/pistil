@@ -21,7 +21,7 @@
             + '<label data-plan-after hidden><input type="radio" name="start" value="after"><span data-plan-after-text></span></label>'
             + '<label data-plan-same-day hidden><input type="checkbox" name="same_day" value="1"><span data-plan-same-day-text></span></label>'
             + '<label><input type="radio" name="start" value="date" checked data-plan-on-date>'
-            + '<span>On a date <input type="date" name="start_date" value="" data-plan-date><small data-plan-pick-room hidden>Pick a room first</small></span></label>'
+            + '<span>On a date <input type="date" name="start_date" value="" data-plan-date></span><small data-plan-pick-room hidden>Pick a room first</small></label>'
             + '<p data-plan-busy hidden></p>'
             + '</fieldset>'
             + '<div data-plan-row><select data-plan-cultivar><option value="">None</option>'

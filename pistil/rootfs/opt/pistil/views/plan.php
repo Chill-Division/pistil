@@ -97,9 +97,9 @@ foreach ($draft['rows'] ?? [] as $row) {
                 <span data-plan-after-text><?= $after !== null ? e($afterText($after)) : '' ?></span></label>
             <label class="radio-row same-day" data-plan-same-day<?= $after === null ? ' hidden' : '' ?>><input type="checkbox" name="same_day" value="1"<?= !empty($input['same_day']) ? ' checked' : '' ?>>
                 <span data-plan-same-day-text><?= $after !== null ? e($sameDayText($after)) : '' ?></span></label>
-            <label class="radio-row"><input type="radio" name="start" value="date"<?= $start === 'date' || $after === null ? ' checked' : '' ?> data-plan-on-date>
-                <span>On a date <input type="date" name="start_date" value="<?= e($startDate) ?>" aria-label="Date it goes into the room" data-plan-date>
-                    <small class="plan-pick-room" data-plan-pick-room hidden>Pick a room first</small></span></label>
+            <label class="radio-row on-date-row"><input type="radio" name="start" value="date"<?= $start === 'date' || $after === null ? ' checked' : '' ?> data-plan-on-date>
+                <span class="plan-on-date">On a date <input type="date" name="start_date" value="<?= e($startDate) ?>" aria-label="Date it goes into the room" data-plan-date></span>
+                <small class="plan-pick-room" data-plan-pick-room hidden>Pick a room first</small></label>
             <p class="callout callout-warning plan-busy" role="status" data-plan-busy hidden></p>
         </fieldset>
     </section>

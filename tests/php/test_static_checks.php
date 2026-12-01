@@ -78,15 +78,41 @@ foreach ($m[1] as $list) {
 sort($packages);
 check('The image installs only nginx, PHP, PHP-FPM, PDO and SQLite', $packages, ['nginx', 'php$v', 'php$v-fpm', 'php$v-pdo', 'php$v-pdo_sqlite']);
 check('It takes PHP 8.4, then 8.3, then 8.5, so a newer base image still builds', (bool) preg_match('/for v in 84 83 85; do/', $docker), true);
-// Home Assistant's base images have no /usr/local/sbin, and ln can't make it
-$madeAt = strpos($docker, 'mkdir -p /usr/local/bin /usr/local/sbin');
-$linkedAt = preg_match('#ln -sf \S+ /usr/local/sbin/php-fpm#', $docker, $m, PREG_OFFSET_CAPTURE) === 1 ? $m[0][1] : false;
-checkTrue('It makes /usr/local/sbin before linking PHP-FPM into it', $madeAt !== false && $linkedAt !== false && $madeAt < $linkedAt);
+// ln can't make a folder, and Home Assistant's base images have no
+// /usr/local/sbin (Alpine's own has only /usr/local/bin, lib and share). So
+// every folder the image links into is made before the link, apart from PHP's
+// conf.d, which the PHP packages make. Returns the folders that aren't.
+$unmadeFolders = static function (string $dockerfile): array {
+    $made = ['/etc/$php/conf.d'];
+    $unmade = [];
+    // Take the comment lines out and join each RUN step's lines, as Docker does
+    $script = (string) preg_replace(['/^[ \t]*#.*$/m', '/\x5c\x0a/'], ['', ' '], $dockerfile);
+    preg_match_all('/\b(mkdir|ln)((?:[ \t]+-[a-z]+)*)[ \t]+([^;&|\x0a]+)/', $script, $commands, PREG_SET_ORDER);
+    foreach ($commands as [, $command, , $args]) {
+        $paths = preg_split('/[ \t]+/', trim(str_replace('"', '', $args))) ?: [];
+        if ($command === 'mkdir') {
+            $made = array_merge($made, $paths);
+            continue;
+        }
+        $folder = dirname((string) end($paths));
+        if (!in_array($folder, $made, true)) {
+            $unmade[] = $folder;
+        }
+    }
+    return array_values(array_unique($unmade));
+};
+check("It makes every folder it links into before linking, such as /usr/local/sbin for PHP-FPM, which Home Assistant's base images don't have", [(bool) preg_match('#ln -sf \S+ /usr/local/sbin/php-fpm#', $docker), $unmadeFolders($docker)], [true, []]);
 
 // The check itself catches what it should, and only that
 check('The function check catches mbstring, ctype, intl and GD', array_map(static fn (string $code): int => preg_match($forbidden, $code), [
     '$name = mb_strtolower($name);', 'if (ctype_digit($v)) {', '$f = new \\IntlDateFormatter();', 'imagecreatefromjpeg($path);', 'Dates::short($date);', '$photo->imageSize;',
 ]), [1, 1, 1, 1, 0, 0]);
+check('The folder check catches a folder made after the link or not at all', [
+    $unmadeFolders("RUN mkdir -p /usr/local/bin; \\\n    ln -sf /usr/sbin/php-fpm84 /usr/local/sbin/php-fpm"),
+    $unmadeFolders("RUN ln -sf /usr/sbin/php-fpm84 /usr/local/sbin/php-fpm; \\\n    mkdir -p /usr/local/sbin"),
+    $unmadeFolders("# mkdir -p /usr/local/sbin\nRUN ln -sf /usr/sbin/php-fpm84 /usr/local/sbin/php-fpm"),
+    $unmadeFolders("RUN mkdir -p /usr/local/sbin && \\\n    ln -sf \"/usr/sbin/php-fpm84\" /usr/local/sbin/php-fpm && \\\n    ln -sf /etc/pistil/php.ini \"/etc/\$php/conf.d/50-pistil.ini\""),
+], [['/usr/local/sbin'], ['/usr/local/sbin'], ['/usr/local/sbin'], []]);
 
 // --- Nothing from the internet ----------------------------------------------------------------
 $external = [];

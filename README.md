@@ -2,7 +2,7 @@
 
 **A cultivation room planner for Home Assistant, from Chill Division.**
 
-**New.** 0.1.0 is the first version, and it's still being tried out.
+**New.** PISTIL is young, and it's still being tried out.
 
 PISTIL plans medicinal cannabis cultivation rooms. Give it your rooms and each cultivar's beats, and it lays out every grow's dates, from taking clones to the room reset, then keeps them in step as the grow goes. It runs as an app on your own Home Assistant, the box that already looks after your rooms, and needs no internet.
 

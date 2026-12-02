@@ -6,7 +6,7 @@
 name: "PISTIL"
 description: "Plan your cultivation rooms, with checkpoints, photos and daily climate"
 url: "https://www.chilldivision.co.nz"
-version: "0.2.2"
+version: "0.2.3"
 slug: "pistil"
 panel_icon: mdi:flower-outline
 panel_title: "PISTIL"

@@ -17,7 +17,7 @@ namespace Pistil;
  * PISTIL's version. Keep it the same as version: in pistil/config.yaml and
  * the top entry of pistil/CHANGELOG.md (tests/php/test_static_checks.php checks).
  */
-const VERSION = '0.2.2';
+const VERSION = '0.2.3';
 
 spl_autoload_register(static function (string $class): void {
     if (strncmp($class, 'Pistil\\', 7) !== 0) {

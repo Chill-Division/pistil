@@ -163,7 +163,7 @@ check('and gives that day once', substr_count($line, $goesIn), 1);
 $resetting = $id("SELECT g.id FROM grows g JOIN rooms r ON r.id = g.room_id WHERE r.name = 'GR3' ORDER BY g.id LIMIT 1");
 check('A grow being reset says so, then its dates', strpos($headerLine($resetting), 'Room reset. In the room ') === 0, true);
 check('A grow in flower says how far through it is', strpos($headerLine($grow), 'Flower day ') === 0 && strpos($headerLine($grow), ' of 63. In the room ') !== false, true);
-check('Plants and their rate stay on one line', substr_count(request($base . "?p=grow&id=$grow")['body'], '<td data-label="Plants"><span class="no-wrap">'), 2);
+check('Plants and their rate stay on one line', substr_count(request($base . "?p=grow&id=$grow")['body'], '<td data-label="Plants" class="cell-plants"><span class="no-wrap">'), 2);
 
 // --- Photos -------------------------------------------------------------------------------------------
 check('A photo that does not exist is a plain 404', request($base . '?p=photo&id=99999')['status'], 404);

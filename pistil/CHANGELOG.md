@@ -1,3 +1,7 @@
+## 0.2.3
+
+- On a phone, each cultivar's clones sit under its plants on a grow's page, rather than running off the side of the card.
+
 ## 0.2.2
 
 - On the plan form, "Pick a room first" sits beside the date, or under it on a phone, rather than half under the date box.
